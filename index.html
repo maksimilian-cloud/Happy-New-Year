@@ -40,8 +40,9 @@
       flex-direction: column;
       gap: 8px;
       padding: 10px;
+      width: 215px;
       border-radius: 16px;
-      background: linear-gradient(135deg, rgba(12, 20, 44, 0.62), rgba(6, 10, 26, 0.48));
+      background: linear-gradient(135deg, rgba(12, 20, 44, 0.68), rgba(6, 10, 26, 0.54));
       border: 1px solid rgba(255, 255, 255, 0.16);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
@@ -51,8 +52,9 @@
     .btn {
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
-      padding: 9px 14px;
+      padding: 9px 12px;
       border-radius: 11px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(255, 255, 255, 0.08);
@@ -87,6 +89,67 @@
       background: rgba(52, 211, 153, 0.22);
       border-color: rgba(52, 211, 153, 0.5);
       color: #d1fae5;
+    }
+
+    .audio-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 12px;
+      background: rgba(2, 6, 20, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .audio-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .audio-url {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f8fafc;
+      font-size: 11.5px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .audio-url::placeholder {
+      color: rgba(226, 232, 240, 0.55);
+    }
+
+    .btn-small {
+      padding: 7px 10px;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    .track-info {
+      font-size: 11px;
+      color: rgba(254, 243, 199, 0.88);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .volume-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: rgba(226, 232, 240, 0.8);
+    }
+
+    .volume-row input[type="range"] {
+      flex: 1;
+      accent-color: #fcd34d;
+      cursor: pointer;
     }
 
     .title-badge {
@@ -133,11 +196,12 @@
       .glass-panel {
         top: 12px;
         right: 12px;
+        width: 190px;
         padding: 8px;
         gap: 6px;
       }
       .btn {
-        padding: 8px 11px;
+        padding: 8px 10px;
         font-size: 12px;
       }
     }
@@ -153,22 +217,56 @@
 
   <div class="glass-panel">
     <button id="music-btn" class="btn btn-music" type="button">♪ Музика: вимк.</button>
+
+    <div class="audio-box">
+      <input id="file-input" type="file" accept="audio/*" hidden />
+      <div class="audio-row">
+        <button id="upload-btn" class="btn btn-small" type="button">Файл MP3/WAV</button>
+        <button id="reset-music-btn" class="btn btn-small" type="button" title="Повернути вбудовану мелодію">Дефолт</button>
+      </div>
+      <div class="audio-row">
+        <input id="url-input" class="audio-url" type="url" placeholder="Посилання на .mp3 / .ogg" />
+        <button id="load-url-btn" class="btn btn-small" type="button">OK</button>
+      </div>
+      <div id="track-info" class="track-info">Трек: Jingle Bells (вбудований)</div>
+      <label class="volume-row">
+        <span>Гучність</span>
+        <input id="volume-slider" type="range" min="0" max="1" step="0.02" value="0.65" />
+      </label>
+    </div>
+
     <button id="replay-btn" class="btn btn-amber" type="button">Повторити анімацію</button>
     <button id="firework-btn" class="btn" type="button">Салют</button>
     <button id="toggle-btn" class="btn" type="button">Пауза</button>
   </div>
 
+  <audio id="custom-audio" loop preload="metadata" crossorigin="anonymous"></audio>
+
   <script>
     (function () {
       'use strict';
+
+      // Опціонально: можна вказати шлях до треку у репозиторії GitHub, наприклад './music.mp3'
+      const DEFAULT_CUSTOM_AUDIO_URL = './Різдвяна пісня.mp3';
 
       const canvas = document.getElementById('scene');
       const ctx = canvas.getContext('2d');
 
       const musicBtn = document.getElementById('music-btn');
+      const fileInput = document.getElementById('file-input');
+      const uploadBtn = document.getElementById('upload-btn');
+      const resetMusicBtn = document.getElementById('reset-music-btn');
+      const urlInput = document.getElementById('url-input');
+      const loadUrlBtn = document.getElementById('load-url-btn');
+      const trackInfo = document.getElementById('track-info');
+      const volumeSlider = document.getElementById('volume-slider');
+      const customAudio = document.getElementById('custom-audio');
+
       const replayBtn = document.getElementById('replay-btn');
       const fireworkBtn = document.getElementById('firework-btn');
       const toggleBtn = document.getElementById('toggle-btn');
+
+      const STORAGE_KEY = 'winter_tree_custom_audio_url';
 
       const audioEngine = (function () {
         let audioCtx = null;
@@ -181,6 +279,9 @@
         let nextNoteTime = 0;
         let noteIndex = 0;
         let noiseBuffer = null;
+        let mode = 'synth'; // 'synth' | 'custom'
+        let currentObjectUrl = null;
+        let volume = parseFloat(volumeSlider.value) || 0.65;
 
         const MELODY = [
           [659.25, 1], [659.25, 1], [659.25, 2],
@@ -233,7 +334,6 @@
         function playBellNote(freq, durationBeats, time) {
           if (!audioCtx || !masterGain) return;
           const dur = durationBeats * BEAT_SEC;
-
           const osc1 = audioCtx.createOscillator();
           const osc2 = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
@@ -256,10 +356,8 @@
           gain.connect(masterGain);
           gain.connect(delayNode);
 
-          osc1.start(time);
-          osc2.start(time);
-          osc1.stop(time + dur * 1.25);
-          osc2.stop(time + dur * 1.25);
+          osc1.start(time); osc2.start(time);
+          osc1.stop(time + dur * 1.25); osc2.stop(time + dur * 1.25);
         }
 
         function playBassNote(freq, durationBeats, time) {
@@ -287,7 +385,7 @@
         }
 
         function scheduler() {
-          if (!audioCtx || !isEnabled || isSuspendedByPause) return;
+          if (!audioCtx || !isEnabled || isSuspendedByPause || mode !== 'synth') return;
           const lookahead = 0.25;
           while (nextNoteTime < audioCtx.currentTime + lookahead) {
             const [freq, beats] = MELODY[noteIndex % MELODY.length];
@@ -303,27 +401,48 @@
           }
         }
 
+        function startSynthLoop() {
+          if (schedulerId) return;
+          schedulerId = window.setInterval(scheduler, 90);
+        }
+
+        function stopSynthLoop() {
+          if (schedulerId) {
+            clearInterval(schedulerId);
+            schedulerId = null;
+          }
+        }
+
         function start() {
           ensureContext();
-          if (!audioCtx) return;
-          if (audioCtx.state === 'suspended') audioCtx.resume();
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
           isEnabled = true;
           isSuspendedByPause = false;
-          const now = audioCtx.currentTime;
-          nextNoteTime = Math.max(nextNoteTime, now + 0.05);
-          nextBassTime = Math.max(nextBassTime, now + 0.05);
-          masterGain.gain.cancelScheduledValues(now);
-          masterGain.gain.setTargetAtTime(0.65, now, 0.18);
-          if (!schedulerId) schedulerId = window.setInterval(scheduler, 90);
+
+          if (mode === 'custom') {
+            stopSynthLoop();
+            customAudio.volume = volume;
+            customAudio.play().catch(() => {
+              trackInfo.textContent = 'Помилка відтворення треку (перевірте URL або CORS)';
+            });
+          } else {
+            customAudio.pause();
+            if (audioCtx && masterGain) {
+              const now = audioCtx.currentTime;
+              nextNoteTime = Math.max(nextNoteTime, now + 0.05);
+              nextBassTime = Math.max(nextBassTime, now + 0.05);
+              masterGain.gain.cancelScheduledValues(now);
+              masterGain.gain.setTargetAtTime(volume, now, 0.16);
+            }
+            startSynthLoop();
+          }
           updateButton();
         }
 
         function stop() {
           isEnabled = false;
-          if (schedulerId) {
-            clearInterval(schedulerId);
-            schedulerId = null;
-          }
+          stopSynthLoop();
+          customAudio.pause();
           if (audioCtx && masterGain) {
             masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
           }
@@ -335,22 +454,81 @@
           else start();
         }
 
-        function setPaused(paused) {
-          isSuspendedByPause = paused;
-          if (!audioCtx || !masterGain || !isEnabled) return;
-          const now = audioCtx.currentTime;
-          if (paused) {
-            masterGain.gain.setTargetAtTime(0.0001, now, 0.08);
-          } else {
-            audioCtx.resume();
-            nextNoteTime = Math.max(nextNoteTime, now + 0.05);
-            nextBassTime = Math.max(nextBassTime, now + 0.05);
-            masterGain.gain.setTargetAtTime(0.65, now, 0.15);
+        function setVolume(val) {
+          volume = Math.max(0, Math.min(1, val));
+          customAudio.volume = volume;
+          if (audioCtx && masterGain && isEnabled && !isSuspendedByPause && mode === 'synth') {
+            masterGain.gain.setTargetAtTime(Math.max(0.0001, volume), audioCtx.currentTime, 0.05);
           }
         }
 
+        function setPaused(paused) {
+          isSuspendedByPause = paused;
+          if (!isEnabled) return;
+          if (mode === 'custom') {
+            if (paused) customAudio.pause();
+            else customAudio.play().catch(() => {});
+          } else if (audioCtx && masterGain) {
+            const now = audioCtx.currentTime;
+            if (paused) {
+              masterGain.gain.setTargetAtTime(0.0001, now, 0.08);
+            } else {
+              audioCtx.resume();
+              nextNoteTime = Math.max(nextNoteTime, now + 0.05);
+              nextBassTime = Math.max(nextBassTime, now + 0.05);
+              masterGain.gain.setTargetAtTime(Math.max(0.0001, volume), now, 0.15);
+            }
+          }
+        }
+
+        function loadFile(file) {
+          if (!file) return;
+          if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+          currentObjectUrl = URL.createObjectURL(file);
+          mode = 'custom';
+          customAudio.src = currentObjectUrl;
+          trackInfo.textContent = 'Файл: ' + file.name;
+          start();
+        }
+
+        function loadUrl(url, saveToStorage) {
+          const clean = (url || '').trim();
+          if (!clean) return;
+          if (currentObjectUrl) {
+            URL.revokeObjectURL(currentObjectUrl);
+            currentObjectUrl = null;
+          }
+          mode = 'custom';
+          customAudio.src = clean;
+          trackInfo.textContent = 'URL: ' + clean;
+          if (saveToStorage) {
+            try { localStorage.setItem(STORAGE_KEY, clean); } catch (_) {}
+          }
+          start();
+        }
+
+        function resetToDefault() {
+          if (currentObjectUrl) {
+            URL.revokeObjectURL(currentObjectUrl);
+            currentObjectUrl = null;
+          }
+          try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+          urlInput.value = '';
+          if (DEFAULT_CUSTOM_AUDIO_URL) {
+            mode = 'custom';
+            customAudio.src = DEFAULT_CUSTOM_AUDIO_URL;
+            trackInfo.textContent = 'Трек: ' + DEFAULT_CUSTOM_AUDIO_URL;
+          } else {
+            mode = 'synth';
+            customAudio.removeAttribute('src');
+            customAudio.load();
+            trackInfo.textContent = 'Трек: Jingle Bells (вбудований)';
+          }
+          if (isEnabled) start();
+        }
+
         function playFireworkPop() {
-          if (!audioCtx || !masterGain || !noiseBuffer || !isEnabled || isSuspendedByPause) return;
+          if (!audioCtx || !masterGain || !noiseBuffer || !isEnabled || isSuspendedByPause || mode !== 'synth') return;
           const now = audioCtx.currentTime;
           const src = audioCtx.createBufferSource();
           src.buffer = noiseBuffer;
@@ -362,12 +540,8 @@
           gain.gain.setValueAtTime(0.001, now);
           gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
-          src.connect(filter);
-          filter.connect(gain);
-          gain.connect(masterGain);
-          gain.connect(delayNode);
-          src.start(now);
-          src.stop(now + 0.9);
+          src.connect(filter); filter.connect(gain); gain.connect(masterGain); gain.connect(delayNode);
+          src.start(now); src.stop(now + 0.9);
         }
 
         function updateButton() {
@@ -375,7 +549,22 @@
           musicBtn.classList.toggle('is-on', isEnabled);
         }
 
-        return { start, stop, toggle, setPaused, playFireworkPop };
+        // Відновлення збереженого URL або дефолтного треку з репозиторію
+        try {
+          const savedUrl = localStorage.getItem(STORAGE_KEY);
+          if (savedUrl) {
+            mode = 'custom';
+            customAudio.src = savedUrl;
+            urlInput.value = savedUrl;
+            trackInfo.textContent = 'URL: ' + savedUrl;
+          } else if (DEFAULT_CUSTOM_AUDIO_URL) {
+            mode = 'custom';
+            customAudio.src = DEFAULT_CUSTOM_AUDIO_URL;
+            trackInfo.textContent = 'Трек: ' + DEFAULT_CUSTOM_AUDIO_URL;
+          }
+        } catch (_) {}
+
+        return { start, stop, toggle, setVolume, setPaused, loadFile, loadUrl, resetToDefault, playFireworkPop };
       })();
 
       const bgCanvas = document.createElement('canvas');
@@ -423,20 +612,12 @@
         bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         const sky = bgCtx.createLinearGradient(0, 0, 0, height);
-        sky.addColorStop(0, '#02040c');
-        sky.addColorStop(0.38, '#07122b');
-        sky.addColorStop(0.68, '#102247');
-        sky.addColorStop(0.84, '#1b2f52');
-        sky.addColorStop(1, '#0f1b33');
-        bgCtx.fillStyle = sky;
-        bgCtx.fillRect(0, 0, width, height);
+        sky.addColorStop(0, '#02040c'); sky.addColorStop(0.38, '#07122b');
+        sky.addColorStop(0.68, '#102247'); sky.addColorStop(0.84, '#1b2f52'); sky.addColorStop(1, '#0f1b33');
+        bgCtx.fillStyle = sky; bgCtx.fillRect(0, 0, width, height);
 
-        const horizonY = height * 0.78;
-        const rng = createRNG(42);
-
-        bgCtx.fillStyle = '#0c1830';
-        bgCtx.beginPath();
-        bgCtx.moveTo(0, horizonY);
+        const horizonY = height * 0.78, rng = createRNG(42);
+        bgCtx.fillStyle = '#0c1830'; bgCtx.beginPath(); bgCtx.moveTo(0, horizonY);
         const peaks = 7;
         for (let i = 0; i <= peaks; i++) {
           const px = (width / peaks) * i;
@@ -446,20 +627,12 @@
           bgCtx.lineTo(px, py);
           if (i < peaks) bgCtx.lineTo(midX, midY);
         }
-        bgCtx.lineTo(width, horizonY);
-        bgCtx.closePath();
-        bgCtx.fill();
+        bgCtx.lineTo(width, horizonY); bgCtx.closePath(); bgCtx.fill();
 
         bgCtx.fillStyle = 'rgba(205, 228, 255, 0.14)';
         for (let i = 0; i < peaks; i++) {
-          const sx = (width / peaks) * i + 20;
-          const sy = horizonY - (65 + rng() * 55) * (height / 720);
-          bgCtx.beginPath();
-          bgCtx.moveTo(sx, sy);
-          bgCtx.lineTo(sx - 28, sy + 36);
-          bgCtx.lineTo(sx + 22, sy + 32);
-          bgCtx.closePath();
-          bgCtx.fill();
+          const sx = (width / peaks) * i + 20, sy = horizonY - (65 + rng() * 55) * (height / 720);
+          bgCtx.beginPath(); bgCtx.moveTo(sx, sy); bgCtx.lineTo(sx - 28, sy + 36); bgCtx.lineTo(sx + 22, sy + 32); bgCtx.closePath(); bgCtx.fill();
         }
 
         for (let layer = 0; layer < 2; layer++) {
@@ -489,27 +662,15 @@
 
         const groundY = height * 0.80;
         const snowGrad = bgCtx.createLinearGradient(0, groundY, 0, height);
-        snowGrad.addColorStop(0, '#c8daf0');
-        snowGrad.addColorStop(0.12, '#8faac9');
-        snowGrad.addColorStop(0.45, '#3b5275');
-        snowGrad.addColorStop(1, '#121d33');
-        bgCtx.fillStyle = snowGrad;
-        bgCtx.beginPath();
-        bgCtx.moveTo(0, groundY + 6);
-        for (let sx = 0; sx <= width; sx += width / 8) {
-          bgCtx.lineTo(sx, groundY + Math.sin(sx * 0.008) * 10);
-        }
-        bgCtx.lineTo(width, height);
-        bgCtx.lineTo(0, height);
-        bgCtx.closePath();
-        bgCtx.fill();
+        snowGrad.addColorStop(0, '#c8daf0'); snowGrad.addColorStop(0.12, '#8faac9');
+        snowGrad.addColorStop(0.45, '#3b5275'); snowGrad.addColorStop(1, '#121d33');
+        bgCtx.fillStyle = snowGrad; bgCtx.beginPath(); bgCtx.moveTo(0, groundY + 6);
+        for (let sx = 0; sx <= width; sx += width / 8) bgCtx.lineTo(sx, groundY + Math.sin(sx * 0.008) * 10);
+        bgCtx.lineTo(width, height); bgCtx.lineTo(0, height); bgCtx.closePath(); bgCtx.fill();
 
         const fog = bgCtx.createLinearGradient(0, horizonY - 55, 0, groundY + 18);
-        fog.addColorStop(0, 'rgba(28, 52, 92, 0)');
-        fog.addColorStop(0.6, 'rgba(130, 175, 225, 0.18)');
-        fog.addColorStop(1, 'rgba(200, 225, 255, 0.1)');
-        bgCtx.fillStyle = fog;
-        bgCtx.fillRect(0, horizonY - 55, width, 95);
+        fog.addColorStop(0, 'rgba(28, 52, 92, 0)'); fog.addColorStop(0.6, 'rgba(130, 175, 225, 0.18)'); fog.addColorStop(1, 'rgba(200, 225, 255, 0.1)');
+        bgCtx.fillStyle = fog; bgCtx.fillRect(0, horizonY - 55, width, 95);
       }
 
       function initStars() {
@@ -592,29 +753,20 @@
       }
 
       function drawAurora(t) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
         const bands = [
           { yRatio: 0.22, amp: 24, freq: 0.0032, speed: 0.45, color: 'rgba(52, 211, 153, 0.085)' },
           { yRatio: 0.18, amp: 32, freq: 0.0024, speed: 0.32, color: 'rgba(56, 189, 248, 0.075)' }
         ];
         for (const band of bands) {
           ctx.beginPath();
-          const baseY = height * band.yRatio;
-          ctx.moveTo(0, baseY);
+          const baseY = height * band.yRatio; ctx.moveTo(0, baseY);
           const step = Math.max(24, width / 26);
-          for (let x = 0; x <= width + step; x += step) {
-            ctx.lineTo(x, baseY + Math.sin(x * band.freq + t * band.speed) * band.amp);
-          }
-          ctx.lineTo(width, baseY - 120);
-          ctx.lineTo(0, baseY - 120);
-          ctx.closePath();
+          for (let x = 0; x <= width + step; x += step) ctx.lineTo(x, baseY + Math.sin(x * band.freq + t * band.speed) * band.amp);
+          ctx.lineTo(width, baseY - 120); ctx.lineTo(0, baseY - 120); ctx.closePath();
           const grad = ctx.createLinearGradient(0, baseY - 110, 0, baseY + 36);
-          grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-          grad.addColorStop(0.55, band.color);
-          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = grad;
-          ctx.fill();
+          grad.addColorStop(0, 'rgba(0, 0, 0, 0)'); grad.addColorStop(0.55, band.color); grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = grad; ctx.fill();
         }
         ctx.restore();
       }
@@ -623,9 +775,7 @@
         for (const s of stars) {
           const alpha = s.baseAlpha * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
           ctx.fillStyle = `rgba(232, 242, 255, ${alpha.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
         }
       }
 
@@ -656,9 +806,7 @@
           this.trail.forEach((p, i) => {
             const ratio = (i + 1) / this.trail.length;
             ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(ratio * 0.75).toFixed(3)})`;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, 1.2 + ratio * 2.0, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(p.x, p.y, 1.2 + ratio * 2.0, 0, Math.PI * 2); ctx.fill();
           });
         }
       }
@@ -690,15 +838,13 @@
           for (const p of this.particles) {
             p.history.push({ x: p.x, y: p.y });
             if (p.history.length > maxHist) p.history.shift();
-            p.vx *= drag; p.vy = p.vy * drag + gravity;
-            p.x += p.vx * dt; p.y += p.vy * dt;
+            p.vx *= drag; p.vy = p.vy * drag + gravity; p.x += p.vx * dt; p.y += p.vy * dt;
           }
           return true;
         }
         draw() {
           const fade = Math.max(0, 1 - Math.pow(this.age / this.maxAge, 1.35));
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
           if (this.age < 0.65) {
             const glowFade = (1 - this.age / 0.65) * 0.34;
             const [r, g, b] = this.palette.outer;
@@ -707,15 +853,13 @@
             halo.addColorStop(0, `rgba(255, 250, 225, ${(glowFade * 0.9).toFixed(3)})`);
             halo.addColorStop(0.4, `rgba(${r}, ${g}, ${b}, ${(glowFade * 0.45).toFixed(3)})`);
             halo.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-            ctx.fillStyle = halo;
-            ctx.beginPath(); ctx.arc(this.cx, this.cy, glowR, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(this.cx, this.cy, glowR, 0, Math.PI * 2); ctx.fill();
           }
           for (const p of this.particles) {
             const [r, g, b] = p.color;
             if (p.history.length > 1) {
               ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(fade * 0.45).toFixed(3)})`;
-              ctx.lineWidth = p.size * 0.85;
-              ctx.beginPath(); ctx.moveTo(p.history[0].x, p.history[0].y);
+              ctx.lineWidth = p.size * 0.85; ctx.beginPath(); ctx.moveTo(p.history[0].x, p.history[0].y);
               for (let j = 1; j < p.history.length; j++) ctx.lineTo(p.history[j].x, p.history[j].y);
               ctx.lineTo(p.x, p.y); ctx.stroke();
             }
@@ -750,9 +894,7 @@
         ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'lighter';
         const haloR = outerR * 3.8 * pulse;
         const halo = ctx.createRadialGradient(cx, cy, outerR * 0.1, cx, cy, haloR);
-        halo.addColorStop(0, 'rgba(255, 250, 210, 0.95)');
-        halo.addColorStop(0.3, 'rgba(255, 210, 90, 0.5)');
-        halo.addColorStop(1, 'rgba(255, 180, 60, 0)');
+        halo.addColorStop(0, 'rgba(255, 250, 210, 0.95)'); halo.addColorStop(0.3, 'rgba(255, 210, 90, 0.5)'); halo.addColorStop(1, 'rgba(255, 180, 60, 0)');
         ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, haloR, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fff5c2'; ctx.beginPath();
         for (let i = 0; i < 10; i++) {
@@ -765,10 +907,8 @@
       }
 
       function draw3DTree(cx, baseY, t) {
-        const treeH = Math.max(180, height * 0.55);
-        const topY = baseY - treeH;
-        const maxHalfW = Math.min(width * 0.34, treeH * 0.56);
-        const scale = Math.max(0.65, Math.min(1.25, treeH / 380));
+        const treeH = Math.max(180, height * 0.55), topY = baseY - treeH;
+        const maxHalfW = Math.min(width * 0.34, treeH * 0.56), scale = Math.max(0.65, Math.min(1.25, treeH / 380));
         const assembleProgress = Math.max(0, Math.min(1, sequenceTime / 2.5));
         const assembleEase = 1 - Math.pow(1 - assembleProgress, 3);
 
@@ -779,8 +919,7 @@
         ctx.fillStyle = glow; ctx.beginPath(); ctx.ellipse(cx, baseY + 12 * scale, maxHalfW * 1.55, 38 * scale, 0, 0, Math.PI * 2); ctx.fill();
 
         const trunkW = 30 * scale * assembleEase, trunkH = 34 * scale * assembleEase;
-        ctx.fillStyle = '#4a2a18';
-        ctx.fillRect(cx - trunkW / 2, baseY - trunkH + 6 * scale, trunkW, trunkH);
+        ctx.fillStyle = '#4a2a18'; ctx.fillRect(cx - trunkW / 2, baseY - trunkH + 6 * scale, trunkW, trunkH);
 
         const cosA = Math.cos(treeAngle), sinA = Math.sin(treeAngle), fov = 560 * scale;
         const projected = [];
@@ -919,17 +1058,26 @@
           ctx.fillStyle = `rgba(${fr}, ${fg}, ${fb}, ${skyFlashAlpha.toFixed(3)})`;
           ctx.fillRect(0, 0, width, height);
         }
-        drawAurora(elapsed);
-        drawStars(elapsed);
-        rockets.forEach((r) => r.draw());
-        bursts.forEach((b) => b.draw());
+        drawAurora(elapsed); drawStars(elapsed);
+        rockets.forEach((r) => r.draw()); bursts.forEach((b) => b.draw());
         draw3DTree(width * 0.5, height * 0.84, elapsed);
-        drawHappyNewYear(dt, elapsed);
-        drawSnow(dt, elapsed);
+        drawHappyNewYear(dt, elapsed); drawSnow(dt, elapsed);
         requestAnimationFrame(tick);
       }
 
       musicBtn.addEventListener('click', () => audioEngine.toggle());
+      uploadBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) audioEngine.loadFile(file);
+      });
+      loadUrlBtn.addEventListener('click', () => audioEngine.loadUrl(urlInput.value, true));
+      urlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') audioEngine.loadUrl(urlInput.value, true);
+      });
+      resetMusicBtn.addEventListener('click', () => audioEngine.resetToDefault());
+      volumeSlider.addEventListener('input', (e) => audioEngine.setVolume(parseFloat(e.target.value)));
+
       replayBtn.addEventListener('click', resetChoreography);
       fireworkBtn.addEventListener('click', () => { audioEngine.start(); launchSalvo(3); });
       toggleBtn.addEventListener('click', () => {
