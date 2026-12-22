@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Зимова нічна ялинка — Happy New Year</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Great+Vibes&display=swap" rel="stylesheet" />
   <style>
     * {
       box-sizing: border-box;
@@ -970,38 +973,157 @@
         drawTopStar(cx, topY - 4 * scale, 22 * scale, 10 * scale, t, Math.max(0, Math.min(1, (assembleProgress - 0.65) / 0.35)));
       }
 
+      function drawSparkleStar(cx, cy, r, alpha) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.globalCompositeOperation = 'lighter';
+        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.2);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
+        grad.addColorStop(0.35, `rgba(255, 224, 130, ${(alpha * 0.65).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(255, 190, 80, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(255, 252, 235, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.quadraticCurveTo(0, 0, 0, r);
+        ctx.quadraticCurveTo(0, 0, -r, 0);
+        ctx.quadraticCurveTo(0, 0, 0, -r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
       function drawHappyNewYear(dt, t) {
         if (revealProgress <= 0.001) return;
+
+        // 1. Чарівний золотий пил навколо напису
         for (const d of goldDust) {
           if (!isPaused) {
-            d.x += d.vx * dt; d.y += d.vy * dt;
-            if (d.y < height * 0.04) { d.y = height * 0.38; d.x = width * (0.12 + Math.random() * 0.76); }
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+            if (d.y < height * 0.03) {
+              d.y = height * 0.36;
+              d.x = width * (0.12 + Math.random() * 0.76);
+            }
           }
-          const twinkle = 0.45 + 0.55 * Math.sin(t * 4.0 + d.phase);
-          ctx.fillStyle = `rgba(255, 228, 145, ${(d.alpha * twinkle * Math.min(1, revealProgress)).toFixed(3)})`;
-          ctx.beginPath(); ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2); ctx.fill();
+          const twinkle = 0.45 + 0.55 * Math.sin(t * 4.2 + d.phase);
+          ctx.fillStyle = `rgba(255, 232, 156, ${(d.alpha * twinkle * Math.min(1, revealProgress)).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+          ctx.fill();
         }
+
         const p = Math.max(0, Math.min(1, revealProgress));
         const backOut = 1 + 2.0 * Math.pow(p - 1, 3) + 1.0 * Math.pow(p - 1, 2);
-        const textX = width / 2, textY = Math.max(88, height * 0.17);
-        const fontSize = Math.max(34, Math.min(82, width * 0.078));
-        ctx.save(); ctx.translate(textX, textY); ctx.scale(0.6 + 0.4 * backOut, 0.6 + 0.4 * backOut);
-        ctx.globalAlpha = Math.min(1, p * 1.4); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const halo = ctx.createRadialGradient(0, 0, 10, 0, 0, fontSize * 3.8);
-        halo.addColorStop(0, 'rgba(255, 212, 110, 0.35)'); halo.addColorStop(0.55, 'rgba(255, 165, 65, 0.12)'); halo.addColorStop(1, 'rgba(255, 165, 65, 0)');
-        ctx.fillStyle = halo; ctx.beginPath(); ctx.ellipse(0, 0, fontSize * 4.2, fontSize * 1.35, 0, 0, Math.PI * 2); ctx.fill();
-        const shimmer = ((t * 0.36) % 1.4) - 0.2;
-        const textGrad = ctx.createLinearGradient(-fontSize * 3, 0, fontSize * 3, 0);
-        textGrad.addColorStop(0, '#f5c451');
-        textGrad.addColorStop(Math.max(0, Math.min(1, shimmer - 0.12)), '#ffe8a3');
-        textGrad.addColorStop(Math.max(0, Math.min(1, shimmer)), '#ffffff');
-        textGrad.addColorStop(Math.max(0, Math.min(1, shimmer + 0.12)), '#ffd266');
-        textGrad.addColorStop(1, '#e69f2d');
-        ctx.font = `700 ${fontSize}px Georgia, 'Times New Roman', serif`;
-        ctx.shadowColor = 'rgba(255, 196, 72, 0.85)'; ctx.shadowBlur = 24; ctx.fillStyle = textGrad;
-        ctx.fillText('Happy New Year', 0, 0); ctx.shadowBlur = 8; ctx.fillText('Happy New Year', 0, 0);
-        ctx.font = `600 ${Math.max(14, Math.floor(fontSize * 0.26))}px system-ui, sans-serif`;
-        ctx.fillStyle = 'rgba(255, 244, 210, 0.92)'; ctx.fillText('2027', 0, fontSize * 0.78);
+        const floatY = Math.sin(t * 1.6) * 4;
+        const textX = width / 2;
+        const textY = Math.max(92, height * 0.165) + floatY;
+        const scriptSize = Math.max(46, Math.min(116, width * 0.105));
+        const title = 'Happy New Year';
+
+        ctx.save();
+        ctx.translate(textX, textY);
+        ctx.scale(0.62 + 0.38 * backOut, 0.62 + 0.38 * backOut);
+        ctx.globalAlpha = Math.min(1, p * 1.45);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // 2. М'який багатошаровий святковий ореол позаду
+        const halo = ctx.createRadialGradient(0, 6, 12, 0, 6, scriptSize * 3.6);
+        halo.addColorStop(0, 'rgba(255, 215, 115, 0.42)');
+        halo.addColorStop(0.45, 'rgba(255, 155, 60, 0.16)');
+        halo.addColorStop(1, 'rgba(255, 140, 50, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.ellipse(0, 6, scriptSize * 4.1, scriptSize * 1.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Декоративні золоті розчерки з боків від 2027
+        const yearY = scriptSize * 0.72;
+        const yearSize = Math.max(16, Math.floor(scriptSize * 0.25));
+        ctx.save();
+        const lineGradL = ctx.createLinearGradient(-scriptSize * 1.6, yearY, -yearSize * 1.8, yearY);
+        lineGradL.addColorStop(0, 'rgba(255, 215, 120, 0)');
+        lineGradL.addColorStop(1, 'rgba(255, 224, 145, 0.85)');
+        ctx.strokeStyle = lineGradL;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-scriptSize * 1.6, yearY);
+        ctx.lineTo(-yearSize * 1.8, yearY);
+        ctx.stroke();
+
+        const lineGradR = ctx.createLinearGradient(yearSize * 1.8, yearY, scriptSize * 1.6, yearY);
+        lineGradR.addColorStop(0, 'rgba(255, 224, 145, 0.85)');
+        lineGradR.addColorStop(1, 'rgba(255, 215, 120, 0)');
+        ctx.strokeStyle = lineGradR;
+        ctx.beginPath();
+        ctx.moveTo(yearSize * 1.8, yearY);
+        ctx.lineTo(scriptSize * 1.6, yearY);
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. Каліграфічний шрифт із 3D-тінню, обводкою та переливом
+        ctx.font = `400 ${scriptSize}px 'Great Vibes', Georgia, 'Times New Roman', cursive`;
+
+        // Глибока 3D-підкладка для читабельності на тлі неба й салютів
+        ctx.fillStyle = 'rgba(42, 18, 4, 0.78)';
+        ctx.fillText(title, 0, 4.5);
+        ctx.fillStyle = 'rgba(115, 58, 10, 0.65)';
+        ctx.fillText(title, 0, 2.5);
+
+        // Тонка темна кайма навколо літер
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(2, scriptSize * 0.032);
+        ctx.strokeStyle = 'rgba(65, 32, 6, 0.75)';
+        ctx.strokeText(title, 0, 0);
+
+        // Вертикально-діагональний металевий золотий градієнт + бігаючий блік
+        const shimmer = ((t * 0.34) % 1.5) - 0.25;
+        const textGrad = ctx.createLinearGradient(-scriptSize * 2.6, -scriptSize * 0.45, scriptSize * 2.6, scriptSize * 0.45);
+        textGrad.addColorStop(0, '#d98a1e');
+        textGrad.addColorStop(0.22, '#fce29c');
+        textGrad.addColorStop(Math.max(0.01, Math.min(0.99, shimmer - 0.1)), '#f7bd48');
+        textGrad.addColorStop(Math.max(0.01, Math.min(0.99, shimmer)), '#ffffff');
+        textGrad.addColorStop(Math.max(0.01, Math.min(0.99, shimmer + 0.1)), '#ffe399');
+        textGrad.addColorStop(0.78, '#f5b83d');
+        textGrad.addColorStop(1, '#c97816');
+
+        ctx.shadowColor = 'rgba(255, 198, 76, 0.9)';
+        ctx.shadowBlur = 26;
+        ctx.fillStyle = textGrad;
+        ctx.fillText(title, 0, 0);
+
+        // Внутрішній світлий відблиск зверху
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255, 252, 230, 0.24)';
+        ctx.fillText(title, 0, -1);
+
+        // 4. Рік "2027" благородним шрифтом Cinzel з розрядкою
+        ctx.font = `700 ${yearSize}px 'Cinzel', Georgia, serif`;
+        ctx.shadowColor = 'rgba(255, 200, 80, 0.85)';
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = '#fff3c4';
+        const spacedYear = '2  0  2  7';
+        ctx.fillText(spacedYear, 0, yearY);
+
+        // 5. Мерехтливі зірочки-бліки прямо на літерах
+        const sparkles = [
+          { x: -scriptSize * 2.05, y: -scriptSize * 0.22, phase: 0.0, size: scriptSize * 0.14 },
+          { x: -scriptSize * 0.55, y: -scriptSize * 0.28, phase: 1.7, size: scriptSize * 0.11 },
+          { x: scriptSize * 0.85, y: -scriptSize * 0.25, phase: 3.1, size: scriptSize * 0.15 },
+          { x: scriptSize * 2.1, y: scriptSize * 0.08, phase: 4.4, size: scriptSize * 0.12 }
+        ];
+        for (const sp of sparkles) {
+          const a = Math.max(0, Math.sin(t * 3.4 + sp.phase));
+          drawSparkleStar(sp.x, sp.y, sp.size * (0.6 + 0.4 * a), a * 0.92);
+        }
+
         ctx.restore();
       }
 
