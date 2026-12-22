@@ -426,7 +426,7 @@
             stopSynthLoop();
             customAudio.volume = volume;
             customAudio.play().catch(() => {
-              trackInfo.textContent = 'Помилка відтворення треку (перевірте URL або CORS)';
+              trackInfo.textContent = 'Автозапуск заблоковано або помилка треку — натисніть ще раз';
             });
           } else {
             customAudio.pause();
@@ -1029,17 +1029,7 @@
         ctx.save();
         ctx.translate(textX, textY);
 
-        // 2. М'який святковий ореол позаду
-        const halo = ctx.createRadialGradient(0, 6, 12, 0, 6, scriptSize * 3.6);
-        halo.addColorStop(0, `rgba(255, 215, 115, ${(0.36 * p).toFixed(3)})`);
-        halo.addColorStop(0.45, `rgba(255, 155, 60, ${(0.13 * p).toFixed(3)})`);
-        halo.addColorStop(1, 'rgba(255, 140, 50, 0)');
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.ellipse(0, 6, scriptSize * 4.1, scriptSize * 1.45, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 3. Збір напису «Happy New Year» по частинках (літерам/фрагментам)
+        // 2. Збір напису «Happy New Year» по частинках (без ореолу, тіней та окантовки)
         ctx.font = `400 ${scriptSize}px 'Great Vibes', Georgia, 'Times New Roman', cursive`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
@@ -1052,7 +1042,6 @@
           return full - prev;
         });
 
-        // Детерміновані зміщення частинок для плавного складання
         let cursorX = -totalWidth / 2;
         const shimmer = ((t * 0.34) % 1.5) - 0.25;
         const textGrad = ctx.createLinearGradient(-totalWidth / 2, -scriptSize * 0.45, totalWidth / 2, scriptSize * 0.45);
@@ -1067,9 +1056,7 @@
         for (let i = 0; i < chars.length; i++) {
           const ch = chars[i];
           const w = charWidths[i];
-          const centerOffset = cursorX + w / 2;
 
-          // Кожна частинка з'являється послідовно у вікні [start, start + span]
           const start = (i / Math.max(1, chars.length)) * 0.62;
           const localP = Math.max(0, Math.min(1, (p - start) / 0.38));
           const easeOut = 1 - Math.pow(1 - localP, 3);
@@ -1089,32 +1076,15 @@
             ctx.rotate(rot);
             ctx.scale(scale, scale);
             ctx.globalAlpha = Math.min(1, localP * 1.35);
-
-            // М'яка тінь та золоте світіння без жорсткої окантовки
-            ctx.shadowColor = 'rgba(255, 198, 76, 0.85)';
-            ctx.shadowBlur = 22;
+            ctx.shadowBlur = 0;
             ctx.fillStyle = textGrad;
             ctx.fillText(ch, 0, 0);
-
-            // Мікро-іскра під час прильоту частинки
-            if (localP < 0.92) {
-              const spAlpha = (1 - localP) * 0.9;
-              ctx.globalCompositeOperation = 'lighter';
-              const g = ctx.createRadialGradient(w * 0.4, 0, 0, w * 0.4, 0, scriptSize * 0.22);
-              g.addColorStop(0, `rgba(255, 252, 225, ${spAlpha.toFixed(3)})`);
-              g.addColorStop(1, 'rgba(255, 195, 80, 0)');
-              ctx.fillStyle = g;
-              ctx.beginPath();
-              ctx.arc(w * 0.4, 0, scriptSize * 0.22, 0, Math.PI * 2);
-              ctx.fill();
-            }
-
             ctx.restore();
           }
           cursorX += w;
         }
 
-        // 4. Рік "2027" збирається частинами після основного напису
+        // 3. Рік "2027" збирається частинами без золотих ліній та світіння
         const yearP = Math.max(0, Math.min(1, (p - 0.58) / 0.42));
         if (yearP > 0.005) {
           const yearY = scriptSize * 0.72;
@@ -1127,19 +1097,7 @@
           ctx.font = `700 ${yearSize}px 'Cinzel', Georgia, serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-
-          // Золоті лінії розходяться від центру
-          const lineSpan = scriptSize * 1.25 * (1 - Math.pow(1 - yearP, 2));
-          if (lineSpan > 4) {
-            ctx.strokeStyle = `rgba(255, 224, 145, ${(0.75 * yearP).toFixed(3)})`;
-            ctx.lineWidth = 1.3;
-            ctx.beginPath();
-            ctx.moveTo(-totalYearW / 2 - yearSize * 0.9 - lineSpan, yearY);
-            ctx.lineTo(-totalYearW / 2 - yearSize * 0.9, yearY);
-            ctx.moveTo(totalYearW / 2 + yearSize * 0.9, yearY);
-            ctx.lineTo(totalYearW / 2 + yearSize * 0.9 + lineSpan, yearY);
-            ctx.stroke();
-          }
+          ctx.shadowBlur = 0;
 
           digits.forEach((d, idx) => {
             const dStart = idx * 0.14;
@@ -1151,28 +1109,11 @@
 
             ctx.save();
             ctx.globalAlpha = Math.min(1, dP * 1.4);
-            ctx.shadowColor = 'rgba(255, 200, 80, 0.85)';
-            ctx.shadowBlur = 14;
             ctx.fillStyle = '#fff3c4';
             ctx.fillText(d, startX, startY);
             ctx.restore();
           });
           ctx.restore();
-        }
-
-        // 5. Мерехтливі зірочки-бліки коли напис уже зібрався
-        if (p > 0.78) {
-          const bAlpha = (p - 0.78) / 0.22;
-          const sparkles = [
-            { x: -totalWidth * 0.44, y: -scriptSize * 0.22, phase: 0.0, size: scriptSize * 0.13 },
-            { x: -totalWidth * 0.12, y: -scriptSize * 0.28, phase: 1.7, size: scriptSize * 0.1 },
-            { x: totalWidth * 0.18, y: -scriptSize * 0.25, phase: 3.1, size: scriptSize * 0.14 },
-            { x: totalWidth * 0.46, y: scriptSize * 0.08, phase: 4.4, size: scriptSize * 0.11 }
-          ];
-          for (const sp of sparkles) {
-            const a = Math.max(0, Math.sin(t * 3.4 + sp.phase)) * bAlpha;
-            drawSparkleStar(sp.x, sp.y, sp.size * (0.6 + 0.4 * a), a * 0.9);
-          }
         }
 
         ctx.restore();
@@ -1267,6 +1208,26 @@
       initTreePoints();
       resize();
       requestAnimationFrame(tick);
+
+      // Спроба автозапуску музики (якщо браузер дозволяє) та резервний запуск при першій взаємодії
+      function tryAutoplayMusic() {
+        audioEngine.start();
+      }
+
+      window.addEventListener('load', () => {
+        tryAutoplayMusic();
+      });
+
+      ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
+        window.addEventListener(ev, function onFirstInteract() {
+          if (!customAudio.paused) return;
+          audioEngine.start();
+          window.removeEventListener('pointerdown', onFirstInteract);
+          window.removeEventListener('keydown', onFirstInteract);
+          window.removeEventListener('touchstart', onFirstInteract);
+        }, { passive: true });
+      });
+
     })();
   </script>
 </body>
