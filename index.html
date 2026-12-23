@@ -88,73 +88,6 @@
       background: rgba(251, 191, 36, 0.32);
     }
 
-    .btn-music.is-on {
-      background: rgba(52, 211, 153, 0.22);
-      border-color: rgba(52, 211, 153, 0.5);
-      color: #d1fae5;
-    }
-
-    .audio-box {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding: 8px;
-      border-radius: 12px;
-      background: rgba(2, 6, 20, 0.42);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .audio-row {
-      display: flex;
-      gap: 6px;
-    }
-
-    .audio-url {
-      flex: 1;
-      min-width: 0;
-      padding: 7px 9px;
-      border-radius: 9px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.06);
-      color: #f8fafc;
-      font-size: 11.5px;
-      outline: none;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    .audio-url::placeholder {
-      color: rgba(226, 232, 240, 0.55);
-    }
-
-    .btn-small {
-      padding: 7px 10px;
-      font-size: 11.5px;
-      white-space: nowrap;
-    }
-
-    .track-info {
-      font-size: 11px;
-      color: rgba(254, 243, 199, 0.88);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .volume-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 11px;
-      color: rgba(226, 232, 240, 0.8);
-    }
-
-    .volume-row input[type="range"] {
-      flex: 1;
-      accent-color: #fcd34d;
-      cursor: pointer;
-    }
-
     .title-badge {
       position: fixed;
       top: 16px;
@@ -219,25 +152,6 @@
   </div>
 
   <div class="glass-panel">
-    <button id="music-btn" class="btn btn-music" type="button">♪ Музика: вимк.</button>
-
-    <div class="audio-box">
-      <input id="file-input" type="file" accept="audio/*" hidden />
-      <div class="audio-row">
-        <button id="upload-btn" class="btn btn-small" type="button">Файл MP3/WAV</button>
-        <button id="reset-music-btn" class="btn btn-small" type="button" title="Повернути вбудовану мелодію">Дефолт</button>
-      </div>
-      <div class="audio-row">
-        <input id="url-input" class="audio-url" type="url" placeholder="Посилання на .mp3 / .ogg" />
-        <button id="load-url-btn" class="btn btn-small" type="button">OK</button>
-      </div>
-      <div id="track-info" class="track-info">Трек: Jingle Bells (вбудований)</div>
-      <label class="volume-row">
-        <span>Гучність</span>
-        <input id="volume-slider" type="range" min="0" max="1" step="0.02" value="0.65" />
-      </label>
-    </div>
-
     <button id="replay-btn" class="btn btn-amber" type="button">Повторити анімацію</button>
     <button id="firework-btn" class="btn" type="button">Салют</button>
     <button id="toggle-btn" class="btn" type="button">Пауза</button>
@@ -255,14 +169,8 @@
       const canvas = document.getElementById('scene');
       const ctx = canvas.getContext('2d');
 
-      const musicBtn = document.getElementById('music-btn');
-      const fileInput = document.getElementById('file-input');
-      const uploadBtn = document.getElementById('upload-btn');
-      const resetMusicBtn = document.getElementById('reset-music-btn');
-      const urlInput = document.getElementById('url-input');
-      const loadUrlBtn = document.getElementById('load-url-btn');
-      const trackInfo = document.getElementById('track-info');
-      const volumeSlider = document.getElementById('volume-slider');
+      const trackInfo = { textContent: '' };
+      const volumeSlider = { value: '0.65' };
       const customAudio = document.getElementById('custom-audio');
 
       const replayBtn = document.getElementById('replay-btn');
@@ -548,8 +456,7 @@
         }
 
         function updateButton() {
-          musicBtn.textContent = isEnabled ? '♪ Музика: увімк.' : '♪ Музика: вимк.';
-          musicBtn.classList.toggle('is-on', isEnabled);
+
         }
 
         // Відновлення збереженого URL або дефолтного треку з репозиторію
@@ -1179,18 +1086,7 @@
         requestAnimationFrame(tick);
       }
 
-      musicBtn.addEventListener('click', () => audioEngine.toggle());
-      uploadBtn.addEventListener('click', () => fileInput.click());
-      fileInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (file) audioEngine.loadFile(file);
-      });
-      loadUrlBtn.addEventListener('click', () => audioEngine.loadUrl(urlInput.value, true));
-      urlInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') audioEngine.loadUrl(urlInput.value, true);
-      });
-      resetMusicBtn.addEventListener('click', () => audioEngine.resetToDefault());
-      volumeSlider.addEventListener('input', (e) => audioEngine.setVolume(parseFloat(e.target.value)));
+
 
       replayBtn.addEventListener('click', resetChoreography);
       fireworkBtn.addEventListener('click', () => { audioEngine.start(); launchSalvo(3); });
