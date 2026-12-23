@@ -141,21 +141,47 @@
         font-size: 12px;
       }
     }
+  
+    .music-float-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(10, 18, 40, 0.65);
+      color: #fef3c7;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .music-float-btn:hover {
+      background: rgba(20, 34, 72, 0.8);
+      transform: translateY(-1px);
+    }
+
+    .music-float-btn.is-on {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #d1fae5;
+    }
+
   </style>
 </head>
 <body>
   <canvas id="scene"></canvas>
 
-  <div class="title-badge">
-    <h1><span class="title-dot"></span>Зимова нічна ялинка</h1>
-    <p>Клікніть по небу для салюту та музики</p>
-  </div>
-
-  <div class="glass-panel">
-    <button id="replay-btn" class="btn btn-amber" type="button">Повторити анімацію</button>
-    <button id="firework-btn" class="btn" type="button">Салют</button>
-    <button id="toggle-btn" class="btn" type="button">Пауза</button>
-  </div>
+  <button id="music-btn" class="music-float-btn" type="button" aria-label="Увімкнути або вимкнути музику">♪ Музика</button>
 
   <audio id="custom-audio" loop preload="metadata" crossorigin="anonymous"></audio>
 
@@ -173,9 +199,7 @@
       const volumeSlider = { value: '0.65' };
       const customAudio = document.getElementById('custom-audio');
 
-      const replayBtn = document.getElementById('replay-btn');
-      const fireworkBtn = document.getElementById('firework-btn');
-      const toggleBtn = document.getElementById('toggle-btn');
+      const musicBtn = document.getElementById('music-btn');
 
       const STORAGE_KEY = 'winter_tree_custom_audio_url';
 
@@ -456,7 +480,9 @@
         }
 
         function updateButton() {
-
+          if (!musicBtn) return;
+          musicBtn.textContent = isEnabled ? '♪ Музика: увімк.' : '♪ Музика';
+          musicBtn.classList.toggle('is-on', isEnabled);
         }
 
         // Відновлення збереженого URL або дефолтного треку з репозиторію
@@ -1088,13 +1114,7 @@
 
 
 
-      replayBtn.addEventListener('click', resetChoreography);
-      fireworkBtn.addEventListener('click', () => { audioEngine.start(); launchSalvo(3); });
-      toggleBtn.addEventListener('click', () => {
-        isPaused = !isPaused;
-        toggleBtn.textContent = isPaused ? 'Продовжити' : 'Пауза';
-        audioEngine.setPaused(isPaused);
-      });
+      musicBtn.addEventListener('click', () => audioEngine.toggle());
       canvas.addEventListener('pointerdown', (e) => {
         const rect = canvas.getBoundingClientRect();
         launchFirework(e.clientX - rect.left, e.clientY - rect.top);
