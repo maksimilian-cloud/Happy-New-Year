@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Зимова нічна ялинка — Happy New Year</title>
+  <title>Зимова 3D нічна ялинка — Happy New Year</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Great+Vibes&display=swap" rel="stylesheet" />
@@ -23,125 +23,20 @@
       overflow: hidden;
       background: #030612;
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      color: #f8fafc;
     }
 
-    canvas {
+    #scene {
       display: block;
       width: 100vw;
       height: 100vh;
-      cursor: crosshair;
-      touch-action: manipulation;
+      touch-action: none;
+      cursor: grab;
     }
 
-    .glass-panel {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 10px;
-      width: 215px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, rgba(12, 20, 44, 0.68), rgba(6, 10, 26, 0.54));
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    #scene:active {
+      cursor: grabbing;
     }
 
-    .btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 9px 12px;
-      border-radius: 11px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.08);
-      color: #f1f5f9;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-    }
-
-    .btn:hover {
-      background: rgba(255, 255, 255, 0.16);
-      border-color: rgba(255, 255, 255, 0.28);
-      transform: translateY(-1px);
-    }
-
-    .btn:active {
-      transform: scale(0.96);
-    }
-
-    .btn-amber {
-      background: rgba(251, 191, 36, 0.22);
-      border-color: rgba(251, 191, 36, 0.48);
-      color: #fef3c7;
-    }
-
-    .btn-amber:hover {
-      background: rgba(251, 191, 36, 0.32);
-    }
-
-    .title-badge {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      z-index: 15;
-      pointer-events: none;
-      padding: 10px 14px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, rgba(12, 20, 44, 0.56), rgba(6, 10, 26, 0.4));
-      border: 1px solid rgba(255, 255, 255, 0.13);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-    }
-
-    .title-badge h1 {
-      font-size: 14px;
-      font-weight: 600;
-      color: #fef3c7;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .title-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #fcd34d;
-      box-shadow: 0 0 10px rgba(252, 211, 77, 0.95);
-    }
-
-    .title-badge p {
-      margin-top: 3px;
-      font-size: 11px;
-      color: rgba(226, 232, 240, 0.8);
-    }
-
-    @media (max-width: 560px) {
-      .title-badge {
-        display: none;
-      }
-      .glass-panel {
-        top: 12px;
-        right: 12px;
-        width: 190px;
-        padding: 8px;
-        gap: 6px;
-      }
-      .btn {
-        padding: 8px 10px;
-        font-size: 12px;
-      }
-    }
-  
     .music-float-btn {
       position: fixed;
       top: 16px;
@@ -166,7 +61,7 @@
     }
 
     .music-float-btn:hover {
-      background: rgba(20, 34, 72, 0.8);
+      background: rgba(20, 34, 72, 0.82);
       transform: translateY(-1px);
     }
 
@@ -176,975 +71,603 @@
       color: #d1fae5;
     }
 
+    .title-3d-overlay {
+      position: fixed;
+      top: 6%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      pointer-events: none;
+      text-align: center;
+      width: 96vw;
+    }
+
+    .title-3d-main {
+      font-family: 'Great Vibes', Georgia, cursive;
+      font-size: clamp(44px, 9.5vw, 112px);
+      line-height: 1.05;
+      background: linear-gradient(180deg, #fff7d6 0%, #f5be46 52%, #c47714 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.55));
+      opacity: 0;
+      transform: translateY(-18px) scale(0.96);
+      transition: opacity 1.1s ease, transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .title-3d-main.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .title-3d-year {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(16px, 2.5vw, 28px);
+      font-weight: 700;
+      letter-spacing: 0.38em;
+      color: #fff2be;
+      margin-top: 4px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 1.1s ease 0.35s, transform 1.1s ease 0.35s;
+    }
+
+    .title-3d-year.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
   </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
   <canvas id="scene"></canvas>
 
+  <div class="title-3d-overlay" aria-hidden="true">
+    <div id="title-main" class="title-3d-main">Happy New Year</div>
+    <div id="title-year" class="title-3d-year">2027</div>
+  </div>
+
   <button id="music-btn" class="music-float-btn" type="button" aria-label="Увімкнути або вимкнути музику">♪ Музика</button>
 
-  <audio id="custom-audio" loop preload="metadata" crossorigin="anonymous"></audio>
+  <audio id="custom-audio" loop preload="metadata"></audio>
 
-  <script>
-    (function () {
-      'use strict';
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-      // Опціонально: можна вказати шлях до треку у репозиторії GitHub, наприклад './music.mp3'
-      const DEFAULT_CUSTOM_AUDIO_URL = './Різдвяна пісня.mp3';
+    const DEFAULT_CUSTOM_AUDIO_URL = './Різдвяна пісня.mp3';
+    const STORAGE_KEY = 'winter_tree_custom_audio_url';
 
-      const canvas = document.getElementById('scene');
-      const ctx = canvas.getContext('2d');
+    const canvas = document.getElementById('scene');
+    const musicBtn = document.getElementById('music-btn');
+    const customAudio = document.getElementById('custom-audio');
+    const titleMain = document.getElementById('title-main');
+    const titleYear = document.getElementById('title-year');
 
-      const trackInfo = { textContent: '' };
-      const volumeSlider = { value: '0.65' };
-      const customAudio = document.getElementById('custom-audio');
+    // --- Аудіо двигун ---
+    const audioEngine = (() => {
+      let audioCtx = null;
+      let masterGain = null;
+      let delayNode = null;
+      let delayFeedback = null;
+      let noiseBuffer = null;
+      let schedulerId = null;
+      let nextNoteTime = 0;
+      let noteIndex = 0;
+      let bassIndex = 0;
+      let nextBassTime = 0;
+      let isEnabled = false;
+      let mode = 'synth';
+      const volume = 0.65;
+      const BEAT_SEC = 60 / 124;
 
-      const musicBtn = document.getElementById('music-btn');
+      const MELODY = [
+        [659.25, 1], [659.25, 1], [659.25, 2],
+        [659.25, 1], [659.25, 1], [659.25, 2],
+        [659.25, 1], [783.99, 1], [523.25, 1.5], [587.33, 0.5], [659.25, 4],
+        [698.46, 1], [698.46, 1], [698.46, 1.5], [698.46, 0.5],
+        [698.46, 1], [659.25, 1], [659.25, 1], [659.25, 0.5], [659.25, 0.5],
+        [659.25, 1], [587.33, 1], [587.33, 1], [659.25, 1], [587.33, 2], [783.99, 2]
+      ];
 
-      const STORAGE_KEY = 'winter_tree_custom_audio_url';
+      const BASS = [
+        [261.63, 4], [261.63, 4], [261.63, 4], [261.63, 4],
+        [349.23, 4], [261.63, 4], [392.00, 4], [261.63, 4]
+      ];
 
-      const audioEngine = (function () {
-        let audioCtx = null;
-        let masterGain = null;
-        let delayNode = null;
-        let delayFeedback = null;
-        let isEnabled = false;
-        let isSuspendedByPause = false;
-        let schedulerId = null;
-        let nextNoteTime = 0;
-        let noteIndex = 0;
-        let noiseBuffer = null;
-        let mode = 'synth'; // 'synth' | 'custom'
-        let currentObjectUrl = null;
-        let volume = parseFloat(volumeSlider.value) || 0.65;
+      function ensureContext() {
+        if (audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.0001;
 
-        const MELODY = [
-          [659.25, 1], [659.25, 1], [659.25, 2],
-          [659.25, 1], [659.25, 1], [659.25, 2],
-          [659.25, 1], [783.99, 1], [523.25, 1.5], [587.33, 0.5], [659.25, 4],
-          [698.46, 1], [698.46, 1], [698.46, 1.5], [698.46, 0.5],
-          [698.46, 1], [659.25, 1], [659.25, 1], [659.25, 0.5], [659.25, 0.5],
-          [659.25, 1], [587.33, 1], [587.33, 1], [659.25, 1], [587.33, 2], [783.99, 2]
-        ];
+        delayNode = audioCtx.createDelay(0.6);
+        delayNode.delayTime.value = 0.24;
+        delayFeedback = audioCtx.createGain();
+        delayFeedback.gain.value = 0.26;
+        const delayFilter = audioCtx.createBiquadFilter();
+        delayFilter.type = 'lowpass';
+        delayFilter.frequency.value = 2400;
 
-        const BASS = [
-          [261.63, 4], [261.63, 4], [261.63, 4], [261.63, 4],
-          [349.23, 4], [261.63, 4], [392.00, 4], [261.63, 4]
-        ];
-        let bassIndex = 0;
-        let nextBassTime = 0;
-        const BEAT_SEC = 60 / 124;
+        delayNode.connect(delayFilter);
+        delayFilter.connect(delayFeedback);
+        delayFeedback.connect(delayNode);
+        delayFilter.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
 
-        function ensureContext() {
-          if (audioCtx) return;
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-
-          audioCtx = new AC();
-          masterGain = audioCtx.createGain();
-          masterGain.gain.value = 0.0001;
-
-          delayNode = audioCtx.createDelay(0.6);
-          delayNode.delayTime.value = 0.24;
-          delayFeedback = audioCtx.createGain();
-          delayFeedback.gain.value = 0.26;
-          const delayFilter = audioCtx.createBiquadFilter();
-          delayFilter.type = 'lowpass';
-          delayFilter.frequency.value = 2400;
-
-          delayNode.connect(delayFilter);
-          delayFilter.connect(delayFeedback);
-          delayFeedback.connect(delayNode);
-          delayFilter.connect(masterGain);
-          masterGain.connect(audioCtx.destination);
-
-          const len = audioCtx.sampleRate * 1.2;
-          noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-          const data = noiseBuffer.getChannelData(0);
-          for (let i = 0; i < len; i++) {
-            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.35));
-          }
+        const len = audioCtx.sampleRate * 1.1;
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.32));
         }
+      }
 
-        function playBellNote(freq, durationBeats, time) {
-          if (!audioCtx || !masterGain) return;
-          const dur = durationBeats * BEAT_SEC;
-          const osc1 = audioCtx.createOscillator();
-          const osc2 = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
+      function playBellNote(freq, beats, time) {
+        if (!audioCtx || !masterGain) return;
+        const dur = beats * BEAT_SEC;
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const subGain = audioCtx.createGain();
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, time);
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 2, time);
+        subGain.gain.value = 0.14;
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.exponentialRampToValueAtTime(0.18, time + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, time + Math.max(0.12, dur * 1.15));
+        osc1.connect(gain);
+        osc2.connect(subGain);
+        subGain.connect(gain);
+        gain.connect(masterGain);
+        gain.connect(delayNode);
+        osc1.start(time); osc2.start(time);
+        osc1.stop(time + dur * 1.25); osc2.stop(time + dur * 1.25);
+      }
 
-          osc1.type = 'triangle';
-          osc1.frequency.setValueAtTime(freq, time);
-          osc2.type = 'sine';
-          osc2.frequency.setValueAtTime(freq * 2, time);
+      function playBassNote(freq, beats, time) {
+        if (!audioCtx || !masterGain) return;
+        const dur = beats * BEAT_SEC;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, time);
+        filter.type = 'lowpass';
+        filter.frequency.value = 500;
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.exponentialRampToValueAtTime(0.11, time + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0008, time + dur * 0.95);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        osc.start(time);
+        osc.stop(time + dur);
+      }
 
-          const subGain = audioCtx.createGain();
-          subGain.gain.value = 0.14;
-
-          gain.gain.setValueAtTime(0.0001, time);
-          gain.gain.exponentialRampToValueAtTime(0.18, time + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0008, time + Math.max(0.12, dur * 1.15));
-
-          osc1.connect(gain);
-          osc2.connect(subGain);
-          subGain.connect(gain);
-          gain.connect(masterGain);
-          gain.connect(delayNode);
-
-          osc1.start(time); osc2.start(time);
-          osc1.stop(time + dur * 1.25); osc2.stop(time + dur * 1.25);
+      function scheduler() {
+        if (!audioCtx || !isEnabled || mode !== 'synth') return;
+        const lookahead = 0.25;
+        while (nextNoteTime < audioCtx.currentTime + lookahead) {
+          const [freq, beats] = MELODY[noteIndex % MELODY.length];
+          playBellNote(freq, beats, nextNoteTime);
+          nextNoteTime += beats * BEAT_SEC;
+          noteIndex++;
         }
-
-        function playBassNote(freq, durationBeats, time) {
-          if (!audioCtx || !masterGain) return;
-          const dur = durationBeats * BEAT_SEC;
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          const filter = audioCtx.createBiquadFilter();
-
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, time);
-          filter.type = 'lowpass';
-          filter.frequency.value = 500;
-
-          gain.gain.setValueAtTime(0.0001, time);
-          gain.gain.exponentialRampToValueAtTime(0.11, time + 0.05);
-          gain.gain.exponentialRampToValueAtTime(0.0008, time + dur * 0.95);
-
-          osc.connect(filter);
-          filter.connect(gain);
-          gain.connect(masterGain);
-
-          osc.start(time);
-          osc.stop(time + dur);
+        while (nextBassTime < audioCtx.currentTime + lookahead) {
+          const [freq, beats] = BASS[bassIndex % BASS.length];
+          playBassNote(freq, beats, nextBassTime);
+          nextBassTime += beats * BEAT_SEC;
+          bassIndex++;
         }
+      }
 
-        function scheduler() {
-          if (!audioCtx || !isEnabled || isSuspendedByPause || mode !== 'synth') return;
-          const lookahead = 0.25;
-          while (nextNoteTime < audioCtx.currentTime + lookahead) {
-            const [freq, beats] = MELODY[noteIndex % MELODY.length];
-            playBellNote(freq, beats, nextNoteTime);
-            nextNoteTime += beats * BEAT_SEC;
-            noteIndex++;
-          }
-          while (nextBassTime < audioCtx.currentTime + lookahead) {
-            const [freq, beats] = BASS[bassIndex % BASS.length];
-            playBassNote(freq, beats, nextBassTime);
-            nextBassTime += beats * BEAT_SEC;
-            bassIndex++;
-          }
-        }
+      function updateButton() {
+        musicBtn.textContent = isEnabled ? '♪ Музика: увімк.' : '♪ Музика';
+        musicBtn.classList.toggle('is-on', isEnabled);
+      }
 
-        function startSynthLoop() {
-          if (schedulerId) return;
-          schedulerId = window.setInterval(scheduler, 90);
-        }
-
-        function stopSynthLoop() {
-          if (schedulerId) {
-            clearInterval(schedulerId);
-            schedulerId = null;
-          }
-        }
-
-        function start() {
-          ensureContext();
-          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-          isEnabled = true;
-          isSuspendedByPause = false;
-
-          if (mode === 'custom') {
-            stopSynthLoop();
-            customAudio.volume = volume;
-            customAudio.play().catch(() => {
-              trackInfo.textContent = 'Автозапуск заблоковано або помилка треку — натисніть ще раз';
-            });
-          } else {
-            customAudio.pause();
-            if (audioCtx && masterGain) {
-              const now = audioCtx.currentTime;
-              nextNoteTime = Math.max(nextNoteTime, now + 0.05);
-              nextBassTime = Math.max(nextBassTime, now + 0.05);
-              masterGain.gain.cancelScheduledValues(now);
-              masterGain.gain.setTargetAtTime(volume, now, 0.16);
-            }
-            startSynthLoop();
-          }
-          updateButton();
-        }
-
-        function stop() {
-          isEnabled = false;
-          stopSynthLoop();
+      function start() {
+        ensureContext();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        isEnabled = true;
+        if (mode === 'custom') {
+          if (schedulerId) { clearInterval(schedulerId); schedulerId = null; }
+          customAudio.volume = volume;
+          customAudio.play().catch(() => {});
+        } else {
           customAudio.pause();
           if (audioCtx && masterGain) {
-            masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
-          }
-          updateButton();
-        }
-
-        function toggle() {
-          if (isEnabled) stop();
-          else start();
-        }
-
-        function setVolume(val) {
-          volume = Math.max(0, Math.min(1, val));
-          customAudio.volume = volume;
-          if (audioCtx && masterGain && isEnabled && !isSuspendedByPause && mode === 'synth') {
-            masterGain.gain.setTargetAtTime(Math.max(0.0001, volume), audioCtx.currentTime, 0.05);
-          }
-        }
-
-        function setPaused(paused) {
-          isSuspendedByPause = paused;
-          if (!isEnabled) return;
-          if (mode === 'custom') {
-            if (paused) customAudio.pause();
-            else customAudio.play().catch(() => {});
-          } else if (audioCtx && masterGain) {
             const now = audioCtx.currentTime;
-            if (paused) {
-              masterGain.gain.setTargetAtTime(0.0001, now, 0.08);
-            } else {
-              audioCtx.resume();
-              nextNoteTime = Math.max(nextNoteTime, now + 0.05);
-              nextBassTime = Math.max(nextBassTime, now + 0.05);
-              masterGain.gain.setTargetAtTime(Math.max(0.0001, volume), now, 0.15);
-            }
+            nextNoteTime = Math.max(nextNoteTime, now + 0.05);
+            nextBassTime = Math.max(nextBassTime, now + 0.05);
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setTargetAtTime(volume, now, 0.16);
           }
+          if (!schedulerId) schedulerId = window.setInterval(scheduler, 90);
         }
+        updateButton();
+      }
 
-        function loadFile(file) {
-          if (!file) return;
-          if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
-          currentObjectUrl = URL.createObjectURL(file);
+      function stop() {
+        isEnabled = false;
+        if (schedulerId) { clearInterval(schedulerId); schedulerId = null; }
+        customAudio.pause();
+        if (audioCtx && masterGain) {
+          masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+        }
+        updateButton();
+      }
+
+      function toggle() {
+        if (isEnabled) stop();
+        else start();
+      }
+
+      function playFireworkPop() {
+        if (!audioCtx || !masterGain || !noiseBuffer || !isEnabled || mode !== 'synth') return;
+        const now = audioCtx.currentTime;
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(950 + Math.random() * 850, now);
+        filter.Q.value = 0.85;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.75);
+        src.connect(filter); filter.connect(gain); gain.connect(masterGain); gain.connect(delayNode);
+        src.start(now); src.stop(now + 0.8);
+      }
+
+      try {
+        const savedUrl = localStorage.getItem(STORAGE_KEY);
+        if (savedUrl) {
           mode = 'custom';
-          customAudio.src = currentObjectUrl;
-          trackInfo.textContent = 'Файл: ' + file.name;
-          start();
-        }
-
-        function loadUrl(url, saveToStorage) {
-          const clean = (url || '').trim();
-          if (!clean) return;
-          if (currentObjectUrl) {
-            URL.revokeObjectURL(currentObjectUrl);
-            currentObjectUrl = null;
-          }
+          customAudio.src = savedUrl;
+        } else if (DEFAULT_CUSTOM_AUDIO_URL) {
           mode = 'custom';
-          customAudio.src = clean;
-          trackInfo.textContent = 'URL: ' + clean;
-          if (saveToStorage) {
-            try { localStorage.setItem(STORAGE_KEY, clean); } catch (_) {}
-          }
-          start();
+          customAudio.src = DEFAULT_CUSTOM_AUDIO_URL;
         }
+      } catch (_) {}
 
-        function resetToDefault() {
-          if (currentObjectUrl) {
-            URL.revokeObjectURL(currentObjectUrl);
-            currentObjectUrl = null;
-          }
-          try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-          urlInput.value = '';
-          if (DEFAULT_CUSTOM_AUDIO_URL) {
-            mode = 'custom';
-            customAudio.src = DEFAULT_CUSTOM_AUDIO_URL;
-            trackInfo.textContent = 'Трек: ' + DEFAULT_CUSTOM_AUDIO_URL;
-          } else {
-            mode = 'synth';
-            customAudio.removeAttribute('src');
-            customAudio.load();
-            trackInfo.textContent = 'Трек: Jingle Bells (вбудований)';
-          }
-          if (isEnabled) start();
-        }
-
-        function playFireworkPop() {
-          if (!audioCtx || !masterGain || !noiseBuffer || !isEnabled || isSuspendedByPause || mode !== 'synth') return;
-          const now = audioCtx.currentTime;
-          const src = audioCtx.createBufferSource();
-          src.buffer = noiseBuffer;
-          const filter = audioCtx.createBiquadFilter();
-          filter.type = 'bandpass';
-          filter.frequency.setValueAtTime(900 + Math.random() * 900, now);
-          filter.Q.value = 0.8;
-          const gain = audioCtx.createGain();
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
-          src.connect(filter); filter.connect(gain); gain.connect(masterGain); gain.connect(delayNode);
-          src.start(now); src.stop(now + 0.9);
-        }
-
-        function updateButton() {
-          if (!musicBtn) return;
-          musicBtn.textContent = isEnabled ? '♪ Музика: увімк.' : '♪ Музика';
-          musicBtn.classList.toggle('is-on', isEnabled);
-        }
-
-        // Відновлення збереженого URL або дефолтного треку з репозиторію
-        try {
-          const savedUrl = localStorage.getItem(STORAGE_KEY);
-          if (savedUrl) {
-            mode = 'custom';
-            customAudio.src = savedUrl;
-            urlInput.value = savedUrl;
-            trackInfo.textContent = 'URL: ' + savedUrl;
-          } else if (DEFAULT_CUSTOM_AUDIO_URL) {
-            mode = 'custom';
-            customAudio.src = DEFAULT_CUSTOM_AUDIO_URL;
-            trackInfo.textContent = 'Трек: ' + DEFAULT_CUSTOM_AUDIO_URL;
-          }
-        } catch (_) {}
-
-        return { start, stop, toggle, setVolume, setPaused, loadFile, loadUrl, resetToDefault, playFireworkPop };
-      })();
-
-      const bgCanvas = document.createElement('canvas');
-      const bgCtx = bgCanvas.getContext('2d');
-
-      let width = 800, height = 600, dpr = 1;
-      let isPaused = false, elapsed = 0, sequenceTime = 0, treeAngle = 0, fwTimer = 0;
-      let grandSalvoTriggered = false, revealProgress = 0, skyFlashAlpha = 0;
-      let skyFlashColor = [255, 220, 150], lastTimestamp = 0;
-
-      let stars = [], snowflakes = [], treePoints = [], goldDust = [], rockets = [], bursts = [];
-
-      const FW_PALETTES = [
-        { core: [255, 248, 214], outer: [255, 92, 112] },
-        { core: [255, 250, 220], outer: [255, 196, 68] },
-        { core: [228, 250, 255], outer: [78, 198, 255] },
-        { core: [255, 232, 255], outer: [224, 112, 255] },
-        { core: [226, 255, 236], outer: [72, 236, 168] }
-      ];
-
-      const BULB_COLORS = [
-        [255, 92, 108], [255, 216, 92], [92, 208, 255],
-        [255, 132, 228], [112, 252, 178], [255, 164, 72]
-      ];
-
-      const ORNAMENT_STYLES = [
-        { main: '#dc2626', light: '#fecaca', dark: '#7f1d1d' },
-        { main: '#eab308', light: '#fef9c3', dark: '#713f12' },
-        { main: '#2563eb', light: '#dbeafe', dark: '#1e3a8a' },
-        { main: '#a855f7', light: '#f3e8ff', dark: '#581c87' },
-        { main: '#10b981', light: '#d1fae5', dark: '#064e3b' }
-      ];
-
-      function createRNG(seed) {
-        let s = seed >>> 0;
-        return function () {
-          s = (s * 1664525 + 1013904223) >>> 0;
-          return s / 4294967296;
-        };
-      }
-
-      function buildBackground() {
-        bgCanvas.width = Math.max(1, Math.floor(width * dpr));
-        bgCanvas.height = Math.max(1, Math.floor(height * dpr));
-        bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        const sky = bgCtx.createLinearGradient(0, 0, 0, height);
-        sky.addColorStop(0, '#02040c'); sky.addColorStop(0.38, '#07122b');
-        sky.addColorStop(0.68, '#102247'); sky.addColorStop(0.84, '#1b2f52'); sky.addColorStop(1, '#0f1b33');
-        bgCtx.fillStyle = sky; bgCtx.fillRect(0, 0, width, height);
-
-        const horizonY = height * 0.78, rng = createRNG(42);
-        bgCtx.fillStyle = '#0c1830'; bgCtx.beginPath(); bgCtx.moveTo(0, horizonY);
-        const peaks = 7;
-        for (let i = 0; i <= peaks; i++) {
-          const px = (width / peaks) * i;
-          const py = horizonY - (45 + rng() * 115) * (height / 720);
-          const midX = px + (width / peaks) * 0.5;
-          const midY = horizonY - (20 + rng() * 45) * (height / 720);
-          bgCtx.lineTo(px, py);
-          if (i < peaks) bgCtx.lineTo(midX, midY);
-        }
-        bgCtx.lineTo(width, horizonY); bgCtx.closePath(); bgCtx.fill();
-
-        bgCtx.fillStyle = 'rgba(205, 228, 255, 0.14)';
-        for (let i = 0; i < peaks; i++) {
-          const sx = (width / peaks) * i + 20, sy = horizonY - (65 + rng() * 55) * (height / 720);
-          bgCtx.beginPath(); bgCtx.moveTo(sx, sy); bgCtx.lineTo(sx - 28, sy + 36); bgCtx.lineTo(sx + 22, sy + 32); bgCtx.closePath(); bgCtx.fill();
-        }
-
-        for (let layer = 0; layer < 2; layer++) {
-          let x = 0;
-          const isFront = layer === 1;
-          while (x < width) {
-            const bw = Math.floor(32 + rng() * (isFront ? 58 : 74));
-            const bh = Math.floor((isFront ? 48 : 85) + rng() * (isFront ? 105 : 120)) * (height / 760);
-            const topY = horizonY - bh;
-            bgCtx.fillStyle = isFront ? '#070d1f' : '#0b152c';
-            bgCtx.fillRect(x, topY, bw - 3, bh + 40);
-            const padX = 7, stepX = isFront ? 11 : 13, stepY = isFront ? 13 : 15;
-            for (let wy = topY + 10; wy < horizonY - 10; wy += stepY) {
-              for (let wx = x + padX; wx < x + bw - 10; wx += stepX) {
-                if (rng() < (isFront ? 0.3 : 0.18)) {
-                  const warm = rng() < 0.72;
-                  bgCtx.fillStyle = warm
-                    ? `rgba(255, 224, 130, ${(0.35 + rng() * 0.55).toFixed(2)})`
-                    : `rgba(148, 214, 255, ${(0.3 + rng() * 0.45).toFixed(2)})`;
-                  bgCtx.fillRect(wx, wy, 4.5, 6.5);
-                }
-              }
-            }
-            x += bw;
-          }
-        }
-
-        const groundY = height * 0.80;
-        const snowGrad = bgCtx.createLinearGradient(0, groundY, 0, height);
-        snowGrad.addColorStop(0, '#c8daf0'); snowGrad.addColorStop(0.12, '#8faac9');
-        snowGrad.addColorStop(0.45, '#3b5275'); snowGrad.addColorStop(1, '#121d33');
-        bgCtx.fillStyle = snowGrad; bgCtx.beginPath(); bgCtx.moveTo(0, groundY + 6);
-        for (let sx = 0; sx <= width; sx += width / 8) bgCtx.lineTo(sx, groundY + Math.sin(sx * 0.008) * 10);
-        bgCtx.lineTo(width, height); bgCtx.lineTo(0, height); bgCtx.closePath(); bgCtx.fill();
-
-        const fog = bgCtx.createLinearGradient(0, horizonY - 55, 0, groundY + 18);
-        fog.addColorStop(0, 'rgba(28, 52, 92, 0)'); fog.addColorStop(0.6, 'rgba(130, 175, 225, 0.18)'); fog.addColorStop(1, 'rgba(200, 225, 255, 0.1)');
-        bgCtx.fillStyle = fog; bgCtx.fillRect(0, horizonY - 55, width, 95);
-      }
-
-      function initStars() {
-        stars = [];
-        const count = Math.min(260, Math.max(80, Math.floor((width * height) / 4800)));
-        for (let i = 0; i < count; i++) {
-          stars.push({
-            x: Math.random() * width, y: Math.random() * height * 0.62,
-            r: 0.5 + Math.random() * 1.4, baseAlpha: 0.25 + Math.random() * 0.65,
-            speed: 0.9 + Math.random() * 2.5, phase: Math.random() * Math.PI * 2
-          });
-        }
-      }
-
-      function initSnow() {
-        snowflakes = [];
-        for (let i = 0; i < 190; i++) {
-          const layer = i % 3;
-          snowflakes.push({
-            x: Math.random() * width, y: Math.random() * height,
-            r: layer === 0 ? 1.0 + Math.random() * 0.8 : layer === 1 ? 1.8 + Math.random() * 1.2 : 3.2 + Math.random() * 2.4,
-            speed: layer === 0 ? 22 + Math.random() * 18 : layer === 1 ? 38 + Math.random() * 24 : 52 + Math.random() * 26,
-            drift: 8 + Math.random() * 14, phase: Math.random() * Math.PI * 2,
-            alpha: layer === 2 ? 0.24 : 0.45 + Math.random() * 0.4
-          });
-        }
-      }
-
-      function initGoldDust() {
-        goldDust = [];
-        for (let i = 0; i < 75; i++) {
-          goldDust.push({
-            x: width * (0.1 + Math.random() * 0.8), y: height * (0.08 + Math.random() * 0.32),
-            vx: (Math.random() - 0.5) * 16, vy: -10 - Math.random() * 18,
-            size: 1 + Math.random() * 2.1, phase: Math.random() * Math.PI * 2,
-            alpha: 0.35 + Math.random() * 0.55
-          });
-        }
-      }
-
-      function initTreePoints() {
-        treePoints = [];
-        const rng = createRNG(2026);
-        for (let i = 0; i < 650; i++) {
-          const p = Math.pow(rng(), 0.7);
-          const tier = 0.86 + 0.14 * Math.sin(p * Math.PI * 11);
-          treePoints.push({
-            kind: 'needle', p,
-            radius: (0.05 + Math.pow(p, 0.9) * 0.95) * tier * (0.72 + rng() * 0.3),
-            angle: rng() * Math.PI * 2, size: 1.8 + rng() * 1.9, shade: rng()
-          });
-        }
-        for (let strand = 0; strand < 2; strand++) {
-          for (let i = 0; i < 180; i++) {
-            const p = i / 179;
-            treePoints.push({
-              kind: 'garland', p, radius: Math.pow(p, 0.9) * 0.98,
-              angle: p * Math.PI * 11 + strand * Math.PI,
-              size: 2.0 + rng() * 0.9, phase: rng() * Math.PI * 2
-            });
-          }
-        }
-        for (let i = 0; i < 120; i++) {
-          const p = Math.pow(rng(), 0.75);
-          treePoints.push({
-            kind: 'bulb', p, radius: Math.pow(p, 0.9) * (0.86 + rng() * 0.16),
-            angle: rng() * Math.PI * 2,
-            color: BULB_COLORS[Math.floor(rng() * BULB_COLORS.length)],
-            size: 2.4 + rng() * 1.8, speed: 2.2 + rng() * 3.4, phase: rng() * Math.PI * 2
-          });
-        }
-        for (let i = 0; i < 36; i++) {
-          const p = 0.16 + (i / 36) * 0.79;
-          treePoints.push({
-            kind: 'ornament', p, radius: Math.pow(p, 0.9) * 0.96,
-            angle: i * 2.39996, style: ORNAMENT_STYLES[i % ORNAMENT_STYLES.length],
-            size: 5.0 + rng() * 2.8
-          });
-        }
-      }
-
-      function drawAurora(t) {
-        ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        const bands = [
-          { yRatio: 0.22, amp: 24, freq: 0.0032, speed: 0.45, color: 'rgba(52, 211, 153, 0.085)' },
-          { yRatio: 0.18, amp: 32, freq: 0.0024, speed: 0.32, color: 'rgba(56, 189, 248, 0.075)' }
-        ];
-        for (const band of bands) {
-          ctx.beginPath();
-          const baseY = height * band.yRatio; ctx.moveTo(0, baseY);
-          const step = Math.max(24, width / 26);
-          for (let x = 0; x <= width + step; x += step) ctx.lineTo(x, baseY + Math.sin(x * band.freq + t * band.speed) * band.amp);
-          ctx.lineTo(width, baseY - 120); ctx.lineTo(0, baseY - 120); ctx.closePath();
-          const grad = ctx.createLinearGradient(0, baseY - 110, 0, baseY + 36);
-          grad.addColorStop(0, 'rgba(0, 0, 0, 0)'); grad.addColorStop(0.55, band.color); grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = grad; ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      function drawStars(t) {
-        for (const s of stars) {
-          const alpha = s.baseAlpha * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
-          ctx.fillStyle = `rgba(232, 242, 255, ${alpha.toFixed(3)})`;
-          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-
-      class FireworkRocket {
-        constructor(startX, startY, targetX, targetY, palette, pattern) {
-          this.x = startX; this.y = startY; this.targetX = targetX; this.targetY = targetY;
-          this.palette = palette; this.pattern = pattern; this.trail = [];
-          const dx = targetX - startX, dy = targetY - startY;
-          const dist = Math.hypot(dx, dy) || 1;
-          const speed = Math.max(440, Math.min(720, dist * 1.55));
-          this.vx = (dx / dist) * speed; this.vy = (dy / dist) * speed;
-        }
-        update(dt) {
-          this.trail.push({ x: this.x, y: this.y });
-          if (this.trail.length > 14) this.trail.shift();
-          this.x += this.vx * dt; this.y += this.vy * dt;
-          if (Math.hypot(this.targetX - this.x, this.targetY - this.y) < 22 || this.y <= this.targetY) {
-            bursts.push(new FireworkBurst(this.x, this.y, this.palette, this.pattern));
-            audioEngine.playFireworkPop();
-            skyFlashAlpha = Math.min(0.16, skyFlashAlpha + 0.1);
-            skyFlashColor = this.palette.outer;
-            return false;
-          }
-          return true;
-        }
-        draw() {
-          const [r, g, b] = this.palette.core;
-          this.trail.forEach((p, i) => {
-            const ratio = (i + 1) / this.trail.length;
-            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(ratio * 0.75).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(p.x, p.y, 1.2 + ratio * 2.0, 0, Math.PI * 2); ctx.fill();
-          });
-        }
-      }
-
-      class FireworkBurst {
-        constructor(cx, cy, palette, pattern) {
-          this.cx = cx; this.cy = cy; this.palette = palette; this.pattern = pattern || 'chrysanthemum';
-          this.age = 0; this.maxAge = this.pattern === 'willow' ? 2.8 : 2.3; this.particles = [];
-          const isRing = this.pattern === 'ring', isWillow = this.pattern === 'willow';
-          const count = isRing ? 64 : 88;
-          for (let i = 0; i < count; i++) {
-            const angle = (Math.PI * 2 * i) / count + (isRing ? 0 : (Math.random() - 0.5) * 0.12);
-            const speed = isRing ? 145 + (Math.random() - 0.5) * 14 : isWillow ? 55 + Math.random() * 135 : 65 + Math.random() * 150;
-            this.particles.push({
-              x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-              size: isWillow ? 1.7 : 1.5 + Math.random() * 1.6,
-              color: isWillow ? [255, 218, 120] : i % 3 === 0 ? palette.core : palette.outer,
-              history: []
-            });
-          }
-        }
-        update(dt) {
-          this.age += dt;
-          if (this.age >= this.maxAge) return false;
-          const isWillow = this.pattern === 'willow';
-          const drag = Math.exp((isWillow ? -1.1 : -1.5) * dt);
-          const gravity = (isWillow ? 72 : 50) * dt;
-          const maxHist = isWillow ? 9 : 5;
-          for (const p of this.particles) {
-            p.history.push({ x: p.x, y: p.y });
-            if (p.history.length > maxHist) p.history.shift();
-            p.vx *= drag; p.vy = p.vy * drag + gravity; p.x += p.vx * dt; p.y += p.vy * dt;
-          }
-          return true;
-        }
-        draw() {
-          const fade = Math.max(0, 1 - Math.pow(this.age / this.maxAge, 1.35));
-          ctx.save(); ctx.globalCompositeOperation = 'lighter';
-          if (this.age < 0.65) {
-            const glowFade = (1 - this.age / 0.65) * 0.34;
-            const [r, g, b] = this.palette.outer;
-            const glowR = 45 + this.age * 150;
-            const halo = ctx.createRadialGradient(this.cx, this.cy, 2, this.cx, this.cy, glowR);
-            halo.addColorStop(0, `rgba(255, 250, 225, ${(glowFade * 0.9).toFixed(3)})`);
-            halo.addColorStop(0.4, `rgba(${r}, ${g}, ${b}, ${(glowFade * 0.45).toFixed(3)})`);
-            halo.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-            ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(this.cx, this.cy, glowR, 0, Math.PI * 2); ctx.fill();
-          }
-          for (const p of this.particles) {
-            const [r, g, b] = p.color;
-            if (p.history.length > 1) {
-              ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(fade * 0.45).toFixed(3)})`;
-              ctx.lineWidth = p.size * 0.85; ctx.beginPath(); ctx.moveTo(p.history[0].x, p.history[0].y);
-              for (let j = 1; j < p.history.length; j++) ctx.lineTo(p.history[j].x, p.history[j].y);
-              ctx.lineTo(p.x, p.y); ctx.stroke();
-            }
-            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${fade.toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.restore();
-        }
-      }
-
-      function launchFirework(targetX, targetY) {
-        const patterns = ['chrysanthemum', 'ring', 'willow'];
-        const palette = FW_PALETTES[Math.floor(Math.random() * FW_PALETTES.length)];
-        const pattern = patterns[Math.floor(Math.random() * patterns.length)];
-        const clampedX = Math.max(40, Math.min(width - 40, targetX));
-        const clampedY = Math.max(55, Math.min(height * 0.58, targetY));
-        rockets.push(new FireworkRocket(clampedX + (Math.random() - 0.5) * 90, height * 0.80, clampedX, clampedY, palette, pattern));
-      }
-
-      function launchSalvo(count) {
-        const n = count || 2;
-        for (let i = 0; i < n; i++) {
-          const x = width * (0.14 + (0.72 * i) / Math.max(1, n - 1) + (Math.random() - 0.5) * 0.1);
-          const y = height * (0.15 + Math.random() * 0.22);
-          launchFirework(x, y);
-        }
-      }
-
-      function drawTopStar(cx, cy, outerR, innerR, t, alpha) {
-        if (alpha <= 0.01) return;
-        const pulse = 1 + 0.1 * Math.sin(t * 4.2);
-        ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'lighter';
-        const haloR = outerR * 3.8 * pulse;
-        const halo = ctx.createRadialGradient(cx, cy, outerR * 0.1, cx, cy, haloR);
-        halo.addColorStop(0, 'rgba(255, 250, 210, 0.95)'); halo.addColorStop(0.3, 'rgba(255, 210, 90, 0.5)'); halo.addColorStop(1, 'rgba(255, 180, 60, 0)');
-        ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, haloR, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff5c2'; ctx.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const a = -Math.PI / 2 + (i * Math.PI) / 5;
-          const r = (i % 2 === 0 ? outerR : innerR) * pulse;
-          const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath(); ctx.fill(); ctx.restore();
-      }
-
-      function draw3DTree(cx, baseY, t) {
-        const treeH = Math.max(180, height * 0.55), topY = baseY - treeH;
-        const maxHalfW = Math.min(width * 0.34, treeH * 0.56), scale = Math.max(0.65, Math.min(1.25, treeH / 380));
-        const assembleProgress = Math.max(0, Math.min(1, sequenceTime / 2.5));
-        const assembleEase = 1 - Math.pow(1 - assembleProgress, 3);
-
-        const glow = ctx.createRadialGradient(cx, baseY + 6 * scale, 10, cx, baseY + 12 * scale, maxHalfW * 1.55);
-        glow.addColorStop(0, `rgba(255, 205, 118, ${(0.28 * assembleEase).toFixed(3)})`);
-        glow.addColorStop(0.5, `rgba(72, 210, 145, ${(0.15 * assembleEase).toFixed(3)})`);
-        glow.addColorStop(1, 'rgba(30, 80, 120, 0)');
-        ctx.fillStyle = glow; ctx.beginPath(); ctx.ellipse(cx, baseY + 12 * scale, maxHalfW * 1.55, 38 * scale, 0, 0, Math.PI * 2); ctx.fill();
-
-        const trunkW = 30 * scale * assembleEase, trunkH = 34 * scale * assembleEase;
-        ctx.fillStyle = '#4a2a18'; ctx.fillRect(cx - trunkW / 2, baseY - trunkH + 6 * scale, trunkW, trunkH);
-
-        const cosA = Math.cos(treeAngle), sinA = Math.sin(treeAngle), fov = 560 * scale;
-        const projected = [];
-        for (const pt of treePoints) {
-          const threshold = (1 - pt.p) * 0.55;
-          const local = Math.max(0, Math.min(1, (assembleProgress - threshold) / 0.45));
-          if (local <= 0.01) continue;
-          const ease = 1 - Math.pow(1 - local, 3);
-          const baseX = Math.cos(pt.angle) * pt.radius * maxHalfW * (0.4 + 0.6 * ease);
-          const baseZ = Math.sin(pt.angle) * pt.radius * maxHalfW * (0.4 + 0.6 * ease);
-          const xr = baseX * cosA - baseZ * sinA, zr = baseX * sinA + baseZ * cosA;
-          const yr = topY + 16 * scale + pt.p * (treeH - 32 * scale) + (1 - ease) * 75 * scale;
-          const persp = fov / Math.max(120, fov + zr + maxHalfW * 1.15);
-          projected.push({ pt, sx: cx + xr * persp, sy: yr, z: zr, persp, depth: Math.max(0.25, Math.min(1.15, (zr / (maxHalfW + 1) + 1) * 0.55)), ease });
-        }
-        projected.sort((a, b) => a.z - b.z);
-
-        for (const item of projected) {
-          const { pt, sx, sy, persp, depth, ease } = item;
-          if (pt.kind === 'needle') {
-            ctx.fillStyle = `rgba(${Math.floor(12 + pt.shade * 18)}, ${Math.floor(88 + pt.shade * 96 * depth)}, ${Math.floor(34 + pt.shade * 28)}, ${((0.46 + 0.5 * depth) * ease).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(sx, sy, Math.max(0.8, pt.size * persp * scale), 0, Math.PI * 2); ctx.fill();
-          } else if (pt.kind === 'garland') {
-            const shimmer = 0.68 + 0.32 * Math.sin(t * 4.8 + pt.phase);
-            ctx.save(); ctx.globalCompositeOperation = 'lighter';
-            ctx.fillStyle = `rgba(255, 224, 128, ${((0.45 + 0.48 * depth) * shimmer * ease).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(sx, sy, Math.max(1, pt.size * persp * scale * 1.3), 0, Math.PI * 2); ctx.fill(); ctx.restore();
-          } else if (pt.kind === 'bulb') {
-            const twinkle = 0.48 + 0.52 * Math.sin(t * pt.speed + pt.phase);
-            const [r, g, b] = pt.color;
-            const sz = Math.max(1.2, pt.size * persp * scale);
-            ctx.save(); ctx.globalCompositeOperation = 'lighter';
-            const glowR = sz * (2.5 + depth * 1.5);
-            const gGrad = ctx.createRadialGradient(sx, sy, 0.2, sx, sy, glowR);
-            gGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${(twinkle * (0.42 + 0.5 * depth) * ease).toFixed(3)})`);
-            gGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-            ctx.fillStyle = gGrad; ctx.beginPath(); ctx.arc(sx, sy, glowR, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = `rgba(255, 252, 240, ${(twinkle * (0.6 + 0.4 * depth) * ease).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(sx, sy, sz * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-          } else if (pt.kind === 'ornament') {
-            const r = Math.max(2.2, pt.size * persp * scale);
-            ctx.save(); ctx.globalAlpha = (0.55 + 0.45 * depth) * ease;
-            const bGrad = ctx.createRadialGradient(sx - r * 0.3, sy - r * 0.3, r * 0.1, sx, sy, r);
-            bGrad.addColorStop(0, pt.style.light); bGrad.addColorStop(0.45, pt.style.main); bGrad.addColorStop(1, pt.style.dark);
-            ctx.fillStyle = bGrad; ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-          }
-        }
-        drawTopStar(cx, topY - 4 * scale, 22 * scale, 10 * scale, t, Math.max(0, Math.min(1, (assembleProgress - 0.65) / 0.35)));
-      }
-
-      function drawSparkleStar(cx, cy, r, alpha) {
-        if (alpha <= 0.01) return;
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.globalCompositeOperation = 'lighter';
-        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.2);
-        grad.addColorStop(0, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
-        grad.addColorStop(0.35, `rgba(255, 224, 130, ${(alpha * 0.65).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(255, 190, 80, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = `rgba(255, 252, 235, ${alpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.moveTo(0, -r);
-        ctx.quadraticCurveTo(0, 0, r, 0);
-        ctx.quadraticCurveTo(0, 0, 0, r);
-        ctx.quadraticCurveTo(0, 0, -r, 0);
-        ctx.quadraticCurveTo(0, 0, 0, -r);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-
-      function drawHappyNewYear(dt, t) {
-        if (revealProgress <= 0.001) return;
-
-        // 1. Чарівний золотий пил навколо напису
-        for (const d of goldDust) {
-          if (!isPaused) {
-            d.x += d.vx * dt;
-            d.y += d.vy * dt;
-            if (d.y < height * 0.03) {
-              d.y = height * 0.36;
-              d.x = width * (0.12 + Math.random() * 0.76);
-            }
-          }
-          const twinkle = 0.45 + 0.55 * Math.sin(t * 4.2 + d.phase);
-          ctx.fillStyle = `rgba(255, 232, 156, ${(d.alpha * twinkle * Math.min(1, revealProgress)).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        const p = Math.max(0, Math.min(1, revealProgress));
-        const floatY = Math.sin(t * 1.6) * 4;
-        const textX = width / 2;
-        const textY = Math.max(92, height * 0.165) + floatY;
-        const scriptSize = Math.max(46, Math.min(116, width * 0.105));
-        const title = 'Happy New Year';
-
-        ctx.save();
-        ctx.translate(textX, textY);
-
-        // 2. Збір напису «Happy New Year» по частинках (без ореолу, тіней та окантовки)
-        ctx.font = `400 ${scriptSize}px 'Great Vibes', Georgia, 'Times New Roman', cursive`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-
-        const totalWidth = ctx.measureText(title).width;
-        const chars = Array.from(title);
-        const charWidths = chars.map((ch, idx) => {
-          const full = ctx.measureText(title.slice(0, idx + 1)).width;
-          const prev = ctx.measureText(title.slice(0, idx)).width;
-          return full - prev;
-        });
-
-        let cursorX = -totalWidth / 2;
-        const shimmer = ((t * 0.34) % 1.5) - 0.25;
-        const textGrad = ctx.createLinearGradient(-totalWidth / 2, -scriptSize * 0.45, totalWidth / 2, scriptSize * 0.45);
-        textGrad.addColorStop(0, '#d98a1e');
-        textGrad.addColorStop(0.22, '#fce29c');
-        textGrad.addColorStop(Math.max(0.01, Math.min(0.99, shimmer - 0.1)), '#f7bd48');
-        textGrad.addColorStop(Math.max(0.01, Math.min(0.99, shimmer)), '#ffffff');
-        textGrad.addColorStop(Math.max(0.01, Math.min(0.99, shimmer + 0.1)), '#ffe399');
-        textGrad.addColorStop(0.78, '#f5b83d');
-        textGrad.addColorStop(1, '#c97816');
-
-        for (let i = 0; i < chars.length; i++) {
-          const ch = chars[i];
-          const w = charWidths[i];
-
-          const start = (i / Math.max(1, chars.length)) * 0.62;
-          const localP = Math.max(0, Math.min(1, (p - start) / 0.38));
-          const easeOut = 1 - Math.pow(1 - localP, 3);
-
-          if (localP > 0.005 && ch.trim() !== '') {
-            const angle = Math.sin(i * 2.3 + 0.7) * 0.42;
-            const scatterX = Math.cos(i * 1.9 + 0.4) * scriptSize * 0.85;
-            const scatterY = (i % 2 === 0 ? -1 : 1) * (scriptSize * 0.55 + (i % 3) * 14);
-
-            const px = cursorX + scatterX * (1 - easeOut);
-            const py = scatterY * (1 - easeOut);
-            const rot = angle * (1 - easeOut);
-            const scale = 0.35 + 0.65 * easeOut;
-
-            ctx.save();
-            ctx.translate(px, py);
-            ctx.rotate(rot);
-            ctx.scale(scale, scale);
-            ctx.globalAlpha = Math.min(1, localP * 1.35);
-            ctx.shadowBlur = 0;
-            ctx.fillStyle = textGrad;
-            ctx.fillText(ch, 0, 0);
-            ctx.restore();
-          }
-          cursorX += w;
-        }
-
-        // 3. Рік "2027" збирається частинами без золотих ліній та світіння
-        const yearP = Math.max(0, Math.min(1, (p - 0.58) / 0.42));
-        if (yearP > 0.005) {
-          const yearY = scriptSize * 0.72;
-          const yearSize = Math.max(16, Math.floor(scriptSize * 0.25));
-          const digits = ['2', '0', '2', '7'];
-          const spacing = yearSize * 1.35;
-          const totalYearW = (digits.length - 1) * spacing;
-
-          ctx.save();
-          ctx.font = `700 ${yearSize}px 'Cinzel', Georgia, serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.shadowBlur = 0;
-
-          digits.forEach((d, idx) => {
-            const dStart = idx * 0.14;
-            const dP = Math.max(0, Math.min(1, (yearP - dStart) / (1 - dStart * 0.7)));
-            const dEase = 1 - Math.pow(1 - dP, 3);
-            const targetX = -totalYearW / 2 + idx * spacing;
-            const startX = targetX + (idx < 2 ? -55 : 55) * (1 - dEase);
-            const startY = yearY + 26 * (1 - dEase);
-
-            ctx.save();
-            ctx.globalAlpha = Math.min(1, dP * 1.4);
-            ctx.fillStyle = '#fff3c4';
-            ctx.fillText(d, startX, startY);
-            ctx.restore();
-          });
-          ctx.restore();
-        }
-
-        ctx.restore();
-      }
-
-      function drawSnow(dt, t) {
-        for (const s of snowflakes) {
-          if (!isPaused) {
-            s.y += s.speed * dt; s.x += Math.sin(t * 1.1 + s.phase) * s.drift * dt;
-            if (s.y > height + 10) { s.y = -10; s.x = Math.random() * width; }
-            if (s.x < -10) s.x = width + 10;
-            if (s.x > width + 10) s.x = -10;
-          }
-          ctx.fillStyle = `rgba(240, 248, 255, ${s.alpha.toFixed(3)})`;
-          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-
-      function resize() {
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        width = Math.max(320, window.innerWidth || 800);
-        height = Math.max(240, window.innerHeight || 600);
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        buildBackground(); initStars(); initSnow(); initGoldDust();
-      }
-
-      function resetChoreography() {
-        sequenceTime = 0; treeAngle = 0; fwTimer = 0; grandSalvoTriggered = false;
-        revealProgress = 0; rockets = []; bursts = [];
-      }
-
-      function tick(timestamp) {
-        if (!lastTimestamp) lastTimestamp = timestamp;
-        const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastTimestamp) / 1000));
-        lastTimestamp = timestamp;
-
-        if (!isPaused) {
-          elapsed += dt; sequenceTime += dt; treeAngle += dt * 0.42;
-          if (sequenceTime >= 8.5) revealProgress = Math.min(1, revealProgress + dt * 0.72);
-          if (!grandSalvoTriggered && sequenceTime >= 9.2) { grandSalvoTriggered = true; launchSalvo(4); }
-          fwTimer += dt;
-          if (fwTimer >= (sequenceTime < 2.5 ? 2.4 : 1.55)) {
-            fwTimer = 0;
-            launchFirework(width * (0.15 + Math.random() * 0.7), height * (0.14 + Math.random() * 0.28));
-          }
-          rockets = rockets.filter((r) => r.update(dt));
-          bursts = bursts.filter((b) => b.update(dt));
-          skyFlashAlpha = Math.max(0, skyFlashAlpha - dt * 0.28);
-        }
-
-        ctx.drawImage(bgCanvas, 0, 0, width, height);
-        if (skyFlashAlpha > 0.002) {
-          const [fr, fg, fb] = skyFlashColor;
-          ctx.fillStyle = `rgba(${fr}, ${fg}, ${fb}, ${skyFlashAlpha.toFixed(3)})`;
-          ctx.fillRect(0, 0, width, height);
-        }
-        drawAurora(elapsed); drawStars(elapsed);
-        rockets.forEach((r) => r.draw()); bursts.forEach((b) => b.draw());
-        draw3DTree(width * 0.5, height * 0.84, elapsed);
-        drawHappyNewYear(dt, elapsed); drawSnow(dt, elapsed);
-        requestAnimationFrame(tick);
-      }
-
-
-
-      musicBtn.addEventListener('click', () => audioEngine.toggle());
-      canvas.addEventListener('pointerdown', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        launchFirework(e.clientX - rect.left, e.clientY - rect.top);
-      });
-      window.addEventListener('resize', resize);
-
-      initTreePoints();
-      resize();
-      requestAnimationFrame(tick);
-
-      // Спроба автозапуску музики (якщо браузер дозволяє) та резервний запуск при першій взаємодії
-      function tryAutoplayMusic() {
-        audioEngine.start();
-      }
-
-      window.addEventListener('load', () => {
-        tryAutoplayMusic();
-      });
-
-      ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
-        window.addEventListener(ev, function onFirstInteract() {
-          if (!customAudio.paused) return;
-          audioEngine.start();
-          window.removeEventListener('pointerdown', onFirstInteract);
-          window.removeEventListener('keydown', onFirstInteract);
-          window.removeEventListener('touchstart', onFirstInteract);
-        }, { passive: true });
-      });
-
+      return { start, stop, toggle, playFireworkPop };
     })();
+
+    musicBtn.addEventListener('click', () => audioEngine.toggle());
+
+    // --- Three.js 3D сцена ---
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x040919);
+    scene.fog = new THREE.FogExp2(0x08142c, 0.024);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 260);
+    camera.position.set(0, 5.2, 16.5);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 4.3, 0);
+    controls.minDistance = 7;
+    controls.maxDistance = 34;
+    controls.maxPolarAngle = Math.PI * 0.52;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.65;
+
+    // Світло
+    const hemiLight = new THREE.HemisphereLight(0x7cc4ff, 0x1b2942, 1.05);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff1cc, 1.6);
+    dirLight.position.set(9, 16, 12);
+    scene.add(dirLight);
+
+    const treePointLight = new THREE.PointLight(0xffcf6e, 3.2, 22);
+    treePointLight.position.set(0, 4.5, 0);
+    scene.add(treePointLight);
+
+    // Засніжена земля
+    const groundGeo = new THREE.CircleGeometry(48, 72);
+    groundGeo.rotateX(-Math.PI / 2);
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0x9fb8d8,
+      roughness: 0.9,
+      metalness: 0.05
+    });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.position.y = -0.05;
+    scene.add(ground);
+
+    // Група 3D ялинки
+    const treeGroup = new THREE.Group();
+    scene.add(treeGroup);
+
+    // Стовбур
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.52, 1.4, 14),
+      new THREE.MeshStandardMaterial({ color: 0x4b2b18, roughness: 0.92 })
+    );
+    trunk.position.y = 0.7;
+    treeGroup.add(trunk);
+
+    // Яруси хвої
+    const tiers = [
+      { r: 3.8, h: 2.5, y: 2.0 },
+      { r: 3.1, h: 2.3, y: 3.6 },
+      { r: 2.4, h: 2.1, y: 5.0 },
+      { r: 1.7, h: 1.9, y: 6.3 },
+      { r: 1.05, h: 1.5, y: 7.4 }
+    ];
+
+    const foliageMat = new THREE.MeshStandardMaterial({
+      color: 0x0f5c34,
+      roughness: 0.72,
+      metalness: 0.08
+    });
+
+    tiers.forEach((t, idx) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 24), foliageMat);
+      cone.position.y = t.y;
+      cone.scale.set(1, 1, 1);
+      cone.userData.targetScale = 1;
+      cone.userData.delay = idx * 0.22;
+      treeGroup.add(cone);
+    });
+
+    // 3D кульки-прикраси
+    const ornamentColors = [0xdc2626, 0xeab308, 0x2563eb, 0xa855f7, 0x10b981];
+    const sphereGeo = new THREE.SphereGeometry(0.18, 14, 14);
+    const ornaments = [];
+    for (let i = 0; i < 48; i++) {
+      const p = i / 48;
+      const y = 1.4 + p * 6.2;
+      const maxR = (1 - p * 0.78) * 3.35;
+      const angle = i * 2.39996;
+      const mat = new THREE.MeshStandardMaterial({
+        color: ornamentColors[i % ornamentColors.length],
+        roughness: 0.22,
+        metalness: 0.65
+      });
+      const mesh = new THREE.Mesh(sphereGeo, mat);
+      mesh.position.set(Math.cos(angle) * maxR, y, Math.sin(angle) * maxR);
+      treeGroup.add(mesh);
+      ornaments.push(mesh);
+    }
+
+    // Спіральна гірлянда з вогників
+    const bulbCount = 150;
+    const bulbPositions = new Float32Array(bulbCount * 3);
+    const bulbColors = new Float32Array(bulbCount * 3);
+    const palette = [
+      new THREE.Color(0xff5c6c),
+      new THREE.Color(0xffd85c),
+      new THREE.Color(0x5cd0ff),
+      new THREE.Color(0xff84e4),
+      new THREE.Color(0x70fcb2)
+    ];
+    for (let i = 0; i < bulbCount; i++) {
+      const p = i / bulbCount;
+      const y = 1.15 + p * 6.75;
+      const r = (1 - p * 0.84) * 3.65;
+      const angle = p * Math.PI * 14;
+      bulbPositions[i * 3] = Math.cos(angle) * r;
+      bulbPositions[i * 3 + 1] = y;
+      bulbPositions[i * 3 + 2] = Math.sin(angle) * r;
+      const c = palette[i % palette.length];
+      bulbColors[i * 3] = c.r;
+      bulbColors[i * 3 + 1] = c.g;
+      bulbColors[i * 3 + 2] = c.b;
+    }
+    const bulbGeo = new THREE.BufferGeometry();
+    bulbGeo.setAttribute('position', new THREE.BufferAttribute(bulbPositions, 3));
+    bulbGeo.setAttribute('color', new THREE.BufferAttribute(bulbColors, 3));
+    const bulbMat = new THREE.PointsMaterial({
+      size: 0.28,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const bulbs = new THREE.Points(bulbGeo, bulbMat);
+    treeGroup.add(bulbs);
+
+    // Зірка на верхівці
+    const starShape = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 === 0 ? 0.72 : 0.32;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) starShape.moveTo(x, y);
+      else starShape.lineTo(x, y);
+    }
+    starShape.closePath();
+    const starMesh = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(starShape, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2 }),
+      new THREE.MeshStandardMaterial({ color: 0xfff099, emissive: 0xffb703, emissiveIntensity: 1.4, metalness: 0.5, roughness: 0.2 })
+    );
+    starMesh.position.set(0, 8.55, -0.09);
+    treeGroup.add(starMesh);
+
+    // 3D сніг
+    const snowCount = 1400;
+    const snowPos = new Float32Array(snowCount * 3);
+    for (let i = 0; i < snowCount; i++) {
+      snowPos[i * 3] = (Math.random() - 0.5) * 44;
+      snowPos[i * 3 + 1] = Math.random() * 24;
+      snowPos[i * 3 + 2] = (Math.random() - 0.5) * 44;
+    }
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+    const snowMat = new THREE.PointsMaterial({
+      color: 0xeaf4ff,
+      size: 0.16,
+      transparent: true,
+      opacity: 0.82,
+      depthWrite: false
+    });
+    const snowPoints = new THREE.Points(snowGeo, snowMat);
+    scene.add(snowPoints);
+
+    // 3D феєрверки
+    const bursts3D = [];
+    function spawnFirework3D(origin = null) {
+      const cx = origin ? origin.x : (Math.random() - 0.5) * 18;
+      const cy = origin ? origin.y : 8.5 + Math.random() * 6.5;
+      const cz = origin ? origin.z : (Math.random() - 0.5) * 14 - 3;
+      const count = 90;
+      const positions = new Float32Array(count * 3);
+      const velocities = new Float32Array(count * 3);
+      const color = palette[Math.floor(Math.random() * palette.length)];
+
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = cx;
+        positions[i * 3 + 1] = cy;
+        positions[i * 3 + 2] = cz;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const speed = 3.2 + Math.random() * 4.5;
+        velocities[i * 3] = Math.sin(phi) * Math.cos(theta) * speed;
+        velocities[i * 3 + 1] = Math.cos(phi) * speed;
+        velocities[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * speed;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color,
+        size: 0.24,
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+      bursts3D.push({ points, geo, mat, velocities, age: 0, maxAge: 1.9 });
+      audioEngine.playFireworkPop();
+    }
+
+    // Клік по сцені запускає 3D салют
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moved > 8) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hit = new THREE.Vector3();
+      raycaster.ray.at(14, hit);
+      hit.y = Math.max(4.5, Math.min(14, hit.y));
+      spawnFirework3D(hit);
+    });
+
+    // Автозапуск музики при першій взаємодії
+    ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
+      window.addEventListener(ev, function onFirstInteract() {
+        audioEngine.start();
+        window.removeEventListener('pointerdown', onFirstInteract);
+        window.removeEventListener('keydown', onFirstInteract);
+        window.removeEventListener('touchstart', onFirstInteract);
+      }, { passive: true });
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Анімація
+    const clock = new THREE.Clock();
+    let fwTimer = 0;
+    let titleShown = false;
+
+    function animate() {
+      const dt = Math.min(0.05, clock.getDelta());
+      const elapsed = clock.elapsedTime;
+
+      if (!titleShown && elapsed > 1.2) {
+        titleShown = true;
+        titleMain.classList.add('visible');
+        titleYear.classList.add('visible');
+      }
+
+      // Пульсація зірки та світла
+      starMesh.rotation.y += dt * 0.85;
+      treePointLight.intensity = 2.8 + Math.sin(elapsed * 3.5) * 0.65;
+
+      // Рух 3D снігу
+      const sArr = snowGeo.attributes.position.array;
+      for (let i = 0; i < snowCount; i++) {
+        sArr[i * 3 + 1] -= dt * (1.2 + (i % 5) * 0.35);
+        sArr[i * 3] += Math.sin(elapsed * 0.7 + i) * dt * 0.35;
+        if (sArr[i * 3 + 1] < 0) {
+          sArr[i * 3 + 1] = 22 + Math.random() * 4;
+        }
+      }
+      snowGeo.attributes.position.needsUpdate = true;
+
+      // Феєрверки
+      fwTimer += dt;
+      if (fwTimer >= 2.1) {
+        fwTimer = 0;
+        spawnFirework3D();
+      }
+
+      for (let i = bursts3D.length - 1; i >= 0; i--) {
+        const b = bursts3D[i];
+        b.age += dt;
+        const pArr = b.geo.attributes.position.array;
+        for (let j = 0; j < pArr.length; j += 3) {
+          b.velocities[j + 1] -= 2.4 * dt;
+          pArr[j] += b.velocities[j] * dt;
+          pArr[j + 1] += b.velocities[j + 1] * dt;
+          pArr[j + 2] += b.velocities[j + 2] * dt;
+        }
+        b.geo.attributes.position.needsUpdate = true;
+        b.mat.opacity = Math.max(0, 1 - b.age / b.maxAge);
+        if (b.age >= b.maxAge) {
+          scene.remove(b.points);
+          b.geo.dispose();
+          b.mat.dispose();
+          bursts3D.splice(i, 1);
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+
+    animate();
   </script>
 </body>
 </html>
