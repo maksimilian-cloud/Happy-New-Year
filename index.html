@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Зимова 3D нічна ялинка — Happy New Year</title>
+  <title>Зимова 3D денна ялинка — Happy New Year</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Great+Vibes&display=swap" rel="stylesheet" />
@@ -21,7 +21,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #020511;
+      background: #9ec8ea;
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     }
 
@@ -48,27 +48,27 @@
       gap: 8px;
       padding: 10px 17px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 226, 155, 0.34);
-      background: rgba(8, 16, 38, 0.65);
-      color: #fff2c6;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      background: rgba(18, 42, 68, 0.62);
+      color: #fff9e6;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 22px rgba(15, 35, 58, 0.25);
       transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
     }
 
     .music-float-btn:hover {
-      background: rgba(20, 34, 72, 0.85);
+      background: rgba(18, 42, 68, 0.78);
       transform: translateY(-1px);
     }
 
     .music-float-btn.is-on {
-      background: rgba(52, 211, 153, 0.24);
-      border-color: rgba(52, 211, 153, 0.58);
-      color: #d1fae5;
+      background: rgba(16, 130, 88, 0.78);
+      border-color: rgba(209, 250, 229, 0.85);
+      color: #ecfdf5;
     }
 
     .title-3d-overlay {
@@ -86,14 +86,14 @@
       font-family: 'Great Vibes', Georgia, cursive;
       font-size: clamp(46px, 9.8vw, 118px);
       line-height: 1.05;
-      background: linear-gradient(180deg, #fffdf2 0%, #ffe08a 42%, #e49f24 78%, #b3660e 100%);
+      background: linear-gradient(180deg, #fffef7 0%, #ffe38f 42%, #d98d18 82%, #8e4c06 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.65));
+      filter: drop-shadow(0 4px 14px rgba(15, 35, 58, 0.35));
       opacity: 0;
       transform: translateY(-20px) scale(0.95);
-      transition: opacity 1.15s ease, transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 1.1s ease, transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .title-3d-main.visible {
@@ -106,11 +106,12 @@
       font-size: clamp(16px, 2.5vw, 28px);
       font-weight: 700;
       letter-spacing: 0.42em;
-      color: #fff2be;
+      color: #fffdf5;
+      text-shadow: 0 2px 10px rgba(15, 35, 58, 0.4);
       margin-top: 2px;
       opacity: 0;
       transform: translateY(10px);
-      transition: opacity 1.15s ease 0.35s, transform 1.15s ease 0.35s;
+      transition: opacity 1.1s ease 0.35s, transform 1.1s ease 0.35s;
     }
 
     .title-3d-year.visible {
@@ -194,7 +195,7 @@
         delayNode = audioCtx.createDelay(0.6);
         delayNode.delayTime.value = 0.24;
         delayFeedback = audioCtx.createGain();
-        delayFeedback.gain.value = 0.26;
+        delayFeedback.gain.value = 0.24;
         const delayFilter = audioCtx.createBiquadFilter();
         delayFilter.type = 'lowpass';
         delayFilter.frequency.value = 2400;
@@ -327,10 +328,10 @@
         filter.Q.value = 0.85;
         const gain = audioCtx.createGain();
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.75);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.65);
         src.connect(filter); filter.connect(gain); gain.connect(masterGain); gain.connect(delayNode);
-        src.start(now); src.stop(now + 0.8);
+        src.start(now); src.stop(now + 0.7);
       }
 
       try {
@@ -349,42 +350,24 @@
 
     musicBtn.addEventListener('click', () => audioEngine.toggle());
 
-    // --- Three.js 3D сцена ---
+    // --- Three.js 3D денна сцена ---
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.2;
+    renderer.toneMappingExposure = 1.08;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x07142e, 0.019);
+    scene.fog = new THREE.FogExp2(0xcde4f7, 0.014);
 
-    // М'яка текстура для частинок (сніг, вогники, салют, зорі)
-    function makeSpriteTexture(innerColor = 'rgba(255,255,255,1)', midColor = 'rgba(255,235,180,0.45)') {
-      const c = document.createElement('canvas');
-      c.width = 64;
-      c.height = 64;
-      const g = c.getContext('2d');
-      const grad = g.createRadialGradient(32, 32, 1, 32, 32, 30);
-      grad.addColorStop(0, innerColor);
-      grad.addColorStop(0.45, midColor);
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = grad;
-      g.fillRect(0, 0, 64, 64);
-      return new THREE.CanvasTexture(c);
-    }
-
-    const glowSprite = makeSpriteTexture('rgba(255,255,255,1)', 'rgba(255,220,140,0.42)');
-    const snowSprite = makeSpriteTexture('rgba(255,255,255,0.95)', 'rgba(210,235,255,0.35)');
-
-    // Нічне небо з градієнтом та полярним сяйвом
-    const skyGeo = new THREE.SphereGeometry(120, 32, 24);
+    // Денне небо з м'якими хмарами
+    const skyGeo = new THREE.SphereGeometry(140, 32, 24);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
-      uniforms: {
-        uTime: { value: 0 }
-      },
+      uniforms: { uTime: { value: 0 } },
       vertexShader: `
         varying vec3 vWorldPos;
         void main() {
@@ -396,178 +379,231 @@
       fragmentShader: `
         varying vec3 vWorldPos;
         uniform float uTime;
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
         void main() {
           vec3 dir = normalize(vWorldPos);
-          float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
-          vec3 zenith = vec3(0.012, 0.025, 0.075);
-          vec3 horizon = vec3(0.065, 0.145, 0.295);
-          vec3 col = mix(horizon, zenith, pow(h, 0.72));
+          float h = clamp(dir.y, 0.0, 1.0);
+          vec3 horizonCol = vec3(0.82, 0.90, 0.97);
+          vec3 midSky = vec3(0.45, 0.70, 0.92);
+          vec3 zenithCol = vec3(0.22, 0.49, 0.79);
+          vec3 col = mix(horizonCol, midSky, smoothstep(0.0, 0.35, h));
+          col = mix(col, zenithCol, smoothstep(0.35, 0.95, h));
 
-          // М'яке полярне сяйво
-          float auroraWave = sin(dir.x * 7.0 + uTime * 0.28) * 0.5 + 0.5;
-          float auroraBand = smoothstep(0.56, 0.72, dir.y) * (1.0 - smoothstep(0.72, 0.94, dir.y));
-          vec3 auroraCol = mix(vec3(0.12, 0.78, 0.56), vec3(0.22, 0.62, 0.98), sin(dir.z * 5.0 + uTime * 0.18) * 0.5 + 0.5);
-          col += auroraCol * auroraBand * auroraWave * 0.24;
+          // Сонце
+          vec3 sunDir = normalize(vec3(0.55, 0.62, 0.48));
+          float sunAmt = max(dot(dir, sunDir), 0.0);
+          col += vec3(1.0, 0.96, 0.84) * pow(sunAmt, 64.0) * 0.65;
+          col += vec3(1.0, 0.95, 0.82) * pow(sunAmt, 6.0) * 0.14;
+
+          // Денні хмари
+          if (dir.y > 0.06) {
+            vec2 uv = dir.xz / (dir.y + 0.25) * 1.4 + vec2(uTime * 0.012, -uTime * 0.005);
+            float n = noise(uv * 2.2) * 0.6 + noise(uv * 4.8) * 0.4;
+            float cloud = smoothstep(0.54, 0.82, n) * smoothstep(0.06, 0.35, dir.y);
+            col = mix(col, vec3(0.98, 0.99, 1.0), cloud * 0.68);
+          }
 
           gl_FragColor = vec4(col, 1.0);
         }
       `
     });
-    const skyDome = new THREE.Mesh(skyGeo, skyMat);
-    scene.add(skyDome);
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-    // Зоряне небо
-    const starCount = 900;
-    const starPos = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount; i++) {
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(Math.random() * 0.88);
-      const r = 68 + Math.random() * 24;
-      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      starPos[i * 3 + 1] = Math.abs(r * Math.cos(phi)) + 4;
-      starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-    }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
-      color: 0xeaf4ff,
-      size: 0.55,
-      map: snowSprite,
-      transparent: true,
-      opacity: 0.88,
-      depthWrite: false
-    }));
-    scene.add(stars);
-
-    // Місяць у небі
-    const moon = new THREE.Mesh(
-      new THREE.SphereGeometry(2.4, 24, 24),
-      new THREE.MeshBasicMaterial({ color: 0xfff3cc })
-    );
-    moon.position.set(-22, 24, -46);
-    scene.add(moon);
-
-    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 260);
-    camera.position.set(0, 5.4, 16.8);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 280);
+    camera.position.set(0, 5.2, 16.5);
 
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.target.set(0, 4.4, 0);
+    controls.target.set(0, 4.3, 0);
     controls.minDistance = 7.5;
     controls.maxDistance = 34;
-    controls.maxPolarAngle = Math.PI * 0.51;
+    controls.maxPolarAngle = Math.PI * 0.5;
     controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.58;
+    controls.autoRotateSpeed = 0.45;
 
-    // Світло
-    scene.add(new THREE.HemisphereLight(0x88cbff, 0x1b2c4a, 1.15));
-    const dirLight = new THREE.DirectionalLight(0xfff2d2, 1.85);
-    dirLight.position.set(10, 18, 12);
-    scene.add(dirLight);
+    // Денне освітлення з чіткими тінями
+    scene.add(new THREE.HemisphereLight(0xdff0ff, 0x7b93ad, 1.45));
 
-    const treePointLight = new THREE.PointLight(0xffcf6e, 4.2, 26);
-    treePointLight.position.set(0, 4.6, 0);
-    scene.add(treePointLight);
+    const sunLight = new THREE.DirectionalLight(0xfff6e0, 2.55);
+    sunLight.position.set(16, 22, 14);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 65;
+    const d = 14;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
 
-    // Засніжена земля з легким рельєфом
-    const groundGeo = new THREE.PlaneGeometry(110, 110, 64, 64);
+    // Засніжена земля
+    const groundGeo = new THREE.PlaneGeometry(140, 140, 72, 72);
     groundGeo.rotateX(-Math.PI / 2);
     const gPos = groundGeo.attributes.position;
     for (let i = 0; i < gPos.count; i++) {
       const x = gPos.getX(i);
       const z = gPos.getZ(i);
       const dist = Math.hypot(x, z);
-      const mound = dist > 5.5 ? Math.sin(x * 0.18) * Math.cos(z * 0.18) * 0.35 : 0;
-      gPos.setY(i, -0.05 + mound);
+      const mound = dist > 5.2 ? Math.sin(x * 0.14) * Math.cos(z * 0.14) * 0.45 : 0;
+      gPos.setY(i, -0.04 + mound);
     }
     groundGeo.computeVertexNormals();
-    const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({
-      color: 0xaec6e4,
-      roughness: 0.92,
-      metalness: 0.04
-    }));
+    const ground = new THREE.Mesh(
+      groundGeo,
+      new THREE.MeshStandardMaterial({ color: 0xeef5fc, roughness: 0.88, metalness: 0.02 })
+    );
+    ground.receiveShadow = true;
     scene.add(ground);
 
-    // Світлове коло під ялинкою
-    const auraRing = new THREE.Mesh(
-      new THREE.RingGeometry(1.1, 5.2, 48),
-      new THREE.MeshBasicMaterial({
-        color: 0xffd27d,
-        transparent: true,
-        opacity: 0.18,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    auraRing.rotation.x = -Math.PI / 2;
-    auraRing.position.y = 0.04;
-    scene.add(auraRing);
-
-    // Група 3D ялинки
+    // Група реалістичної ялинки
     const treeGroup = new THREE.Group();
     scene.add(treeGroup);
 
-    // Стовбур
+    // Кора стовбура
     const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.32, 0.54, 1.45, 16),
-      new THREE.MeshStandardMaterial({ color: 0x4b2b18, roughness: 0.92 })
+      new THREE.CylinderGeometry(0.28, 0.56, 1.65, 18),
+      new THREE.MeshStandardMaterial({ color: 0x5c3a24, roughness: 0.95 })
     );
-    trunk.position.y = 0.72;
+    trunk.position.y = 0.82;
+    trunk.castShadow = true;
+    trunk.receiveShadow = true;
     treeGroup.add(trunk);
 
-    // Яруси хвої з "сніжними шапками"
-    const tiers = [
-      { r: 3.9, h: 2.55, y: 2.05 },
-      { r: 3.2, h: 2.35, y: 3.65 },
-      { r: 2.45, h: 2.15, y: 5.05 },
-      { r: 1.75, h: 1.9, y: 6.35 },
-      { r: 1.08, h: 1.5, y: 7.45 }
-    ];
+    // Внутрішній конус-основа (щоб не було просвітів між гілками)
+    const coreCone = new THREE.Mesh(
+      new THREE.ConeGeometry(3.35, 7.2, 24),
+      new THREE.MeshStandardMaterial({ color: 0x164427, roughness: 0.92 })
+    );
+    coreCone.position.y = 4.65;
+    coreCone.castShadow = true;
+    coreCone.receiveShadow = true;
+    treeGroup.add(coreCone);
 
-    const foliageMat = new THREE.MeshStandardMaterial({
-      color: 0x0e5d35,
-      roughness: 0.68,
-      metalness: 0.08
-    });
-    const snowCapMat = new THREE.MeshStandardMaterial({
-      color: 0xeaf4ff,
-      roughness: 0.85,
-      metalness: 0.02
+    // Генерація великої кількості реалістичних хвойних гілок / голочок (InstancedMesh)
+    const needleGeo = new THREE.ConeGeometry(0.11, 0.88, 5);
+    needleGeo.translate(0, 0.44, 0);
+    needleGeo.rotateX(Math.PI * 0.42);
+
+    const needleMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.65,
+      metalness: 0.04
     });
 
-    tiers.forEach((t) => {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 28), foliageMat);
-      cone.position.y = t.y;
-      treeGroup.add(cone);
+    const totalNeedles = 5200;
+    const needlesInst = new THREE.InstancedMesh(needleGeo, needleMat, totalNeedles);
+    needlesInst.castShadow = true;
+    needlesInst.receiveShadow = true;
 
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(t.r * 0.68, t.h * 0.34, 24), snowCapMat);
-      cap.position.y = t.y + t.h * 0.33;
-      treeGroup.add(cap);
-    });
+    const dummy = new THREE.Object3D();
+    const tmpColor = new THREE.Color();
+    const treeHeight = 7.4;
+    const baseRadius = 3.95;
+
+    let seed = 1337;
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
+    for (let i = 0; i < totalNeedles; i++) {
+      const t = Math.pow(rand(), 0.88); // 0 = низ, 1 = верхівка
+      const y = 1.25 + t * treeHeight;
+      const tierWave = 0.82 + 0.22 * Math.sin(t * Math.PI * 15);
+      const profileR = (1 - t * 0.88) * baseRadius * tierWave;
+      const layerDepth = 0.35 + rand() * 0.72;
+      const r = profileR * layerDepth;
+      const angle = rand() * Math.PI * 2;
+
+      const x = Math.cos(angle) * r;
+      const z = Math.sin(angle) * r;
+
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(
+        (rand() - 0.5) * 0.28,
+        -angle + (rand() - 0.5) * 0.55,
+        (0.28 - t * 0.22) + (rand() - 0.5) * 0.25
+      );
+      const scaleXZ = 0.75 + rand() * 0.85;
+      const scaleY = (1.28 - t * 0.55) * (0.75 + rand() * 0.65);
+      dummy.scale.set(scaleXZ, scaleY, scaleXZ);
+      dummy.updateMatrix();
+      needlesInst.setMatrixAt(i, dummy.matrix);
+
+      // Природні відтінки хвої (темніші в глибині, свіжіші на кінчиках)
+      const lightMix = 0.25 + layerDepth * 0.55 + t * 0.2;
+      tmpColor.setRGB(
+        0.05 + lightMix * 0.11,
+        0.22 + lightMix * 0.26,
+        0.10 + lightMix * 0.10
+      );
+      needlesInst.setColorAt(i, tmpColor);
+    }
+    needlesInst.instanceMatrix.needsUpdate = true;
+    if (needlesInst.instanceColor) needlesInst.instanceColor.needsUpdate = true;
+    treeGroup.add(needlesInst);
+
+    // Сніг на кінчиках гілок (InstancedMesh)
+    const snowTuftGeo = new THREE.SphereGeometry(0.14, 8, 6);
+    snowTuftGeo.scale(1.35, 0.55, 1.15);
+    const snowTuftMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.9 });
+    const tuftCount = 620;
+    const tuftsInst = new THREE.InstancedMesh(snowTuftGeo, snowTuftMat, tuftCount);
+    tuftsInst.castShadow = true;
+
+    for (let i = 0; i < tuftCount; i++) {
+      const t = Math.pow(rand(), 0.92);
+      const y = 1.45 + t * (treeHeight - 0.4);
+      const tierWave = 0.86 + 0.18 * Math.sin(t * Math.PI * 15);
+      const r = (1 - t * 0.87) * baseRadius * tierWave * (0.86 + rand() * 0.18);
+      const angle = rand() * Math.PI * 2;
+      dummy.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+      dummy.rotation.set(0, -angle, 0);
+      const s = (1.15 - t * 0.55) * (0.7 + rand() * 0.8);
+      dummy.scale.set(s, s, s);
+      dummy.updateMatrix();
+      tuftsInst.setMatrixAt(i, dummy.matrix);
+    }
+    tuftsInst.instanceMatrix.needsUpdate = true;
+    treeGroup.add(tuftsInst);
 
     // Святкові подарунки під ялинкою
-    const giftColors = [0xdc2626, 0x2563eb, 0x10b981, 0xa855f7, 0xf59e0b];
+    const giftColors = [0xc81e3a, 0x1d4ed8, 0x0f766e, 0x7e22ce, 0xd97706];
     const giftLayout = [
-      { x: -1.7, z: 1.4, w: 0.85, h: 0.72, d: 0.85, rot: 0.35 },
-      { x: 1.85, z: 1.1, w: 0.95, h: 0.82, d: 0.78, rot: -0.45 },
-      { x: -0.4, z: 2.15, w: 0.72, h: 0.56, d: 0.72, rot: 0.15 },
-      { x: 1.1, z: -1.8, w: 0.8, h: 0.68, d: 0.8, rot: 0.6 },
-      { x: -1.65, z: -1.25, w: 0.75, h: 0.62, d: 0.75, rot: -0.25 }
+      { x: -1.75, z: 1.45, w: 0.88, h: 0.72, d: 0.88, rot: 0.35 },
+      { x: 1.9, z: 1.15, w: 0.96, h: 0.82, d: 0.82, rot: -0.45 },
+      { x: -0.45, z: 2.2, w: 0.72, h: 0.56, d: 0.72, rot: 0.15 },
+      { x: 1.15, z: -1.85, w: 0.82, h: 0.68, d: 0.82, rot: 0.6 },
+      { x: -1.7, z: -1.3, w: 0.76, h: 0.62, d: 0.76, rot: -0.25 }
     ];
 
     giftLayout.forEach((g, idx) => {
       const boxGroup = new THREE.Group();
-      const color = giftColors[idx % giftColors.length];
       const box = new THREE.Mesh(
         new THREE.BoxGeometry(g.w, g.h, g.d),
-        new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.25 })
+        new THREE.MeshStandardMaterial({ color: giftColors[idx % giftColors.length], roughness: 0.38, metalness: 0.2 })
       );
       box.position.y = g.h / 2;
+      box.castShadow = true;
+      box.receiveShadow = true;
       boxGroup.add(box);
 
-      const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xffe082, roughness: 0.25, metalness: 0.8 });
+      const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xf6c945, roughness: 0.25, metalness: 0.75 });
       const r1 = new THREE.Mesh(new THREE.BoxGeometry(g.w * 1.04, g.h * 1.04, g.d * 0.16), ribbonMat);
       r1.position.y = g.h / 2;
       const r2 = new THREE.Mesh(new THREE.BoxGeometry(g.w * 0.16, g.h * 1.04, g.d * 1.04), ribbonMat);
@@ -579,24 +615,27 @@
       treeGroup.add(boxGroup);
     });
 
-    // 3D кульки-прикраси з ковпачками
-    const ornamentColors = [0xe11d48, 0xf59e0b, 0x3b82f6, 0xc084fc, 0x10b981];
-    const sphereGeo = new THREE.SphereGeometry(0.19, 16, 16);
+    // Ялинкові кульки з ковпачками
+    const ornamentColors = [0xdc2626, 0xeab308, 0x2563eb, 0x9333ea, 0x059669];
+    const sphereGeo = new THREE.SphereGeometry(0.2, 16, 16);
     const capGeo = new THREE.CylinderGeometry(0.06, 0.08, 0.09, 10);
-    const capMat = new THREE.MeshStandardMaterial({ color: 0xffe082, metalness: 0.85, roughness: 0.2 });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0xf6c945, metalness: 0.85, roughness: 0.22 });
 
-    for (let i = 0; i < 56; i++) {
-      const p = i / 56;
-      const y = 1.35 + p * 6.35;
-      const maxR = (1 - p * 0.8) * 3.45;
+    for (let i = 0; i < 64; i++) {
+      const p = i / 64;
+      const y = 1.4 + p * 6.55;
+      const maxR = (1 - p * 0.82) * 3.55;
       const angle = i * 2.39996;
       const orbGroup = new THREE.Group();
-      const mat = new THREE.MeshStandardMaterial({
-        color: ornamentColors[i % ornamentColors.length],
-        roughness: 0.18,
-        metalness: 0.72
-      });
-      const sphere = new THREE.Mesh(sphereGeo, mat);
+      const sphere = new THREE.Mesh(
+        sphereGeo,
+        new THREE.MeshStandardMaterial({
+          color: ornamentColors[i % ornamentColors.length],
+          roughness: 0.18,
+          metalness: 0.65
+        })
+      );
+      sphere.castShadow = true;
       const cap = new THREE.Mesh(capGeo, capMat);
       cap.position.y = 0.2;
       orbGroup.add(sphere, cap);
@@ -604,46 +643,7 @@
       treeGroup.add(orbGroup);
     }
 
-    // Подвійна спіральна гірлянда з м'яким світінням
-    const bulbCount = 220;
-    const bulbPositions = new Float32Array(bulbCount * 3);
-    const bulbColors = new Float32Array(bulbCount * 3);
-    const palette = [
-      new THREE.Color(0xff6b7a),
-      new THREE.Color(0xffe07d),
-      new THREE.Color(0x6bd5ff),
-      new THREE.Color(0xff94eb),
-      new THREE.Color(0x7bffbe)
-    ];
-    for (let i = 0; i < bulbCount; i++) {
-      const p = i / bulbCount;
-      const strand = i % 2;
-      const y = 1.15 + p * 6.9;
-      const r = (1 - p * 0.84) * 3.75;
-      const angle = p * Math.PI * 14 + strand * Math.PI;
-      bulbPositions[i * 3] = Math.cos(angle) * r;
-      bulbPositions[i * 3 + 1] = y;
-      bulbPositions[i * 3 + 2] = Math.sin(angle) * r;
-      const c = strand === 0 ? new THREE.Color(0xffe699) : palette[i % palette.length];
-      bulbColors[i * 3] = c.r;
-      bulbColors[i * 3 + 1] = c.g;
-      bulbColors[i * 3 + 2] = c.b;
-    }
-    const bulbGeo = new THREE.BufferGeometry();
-    bulbGeo.setAttribute('position', new THREE.BufferAttribute(bulbPositions, 3));
-    bulbGeo.setAttribute('color', new THREE.BufferAttribute(bulbColors, 3));
-    const bulbs = new THREE.Points(bulbGeo, new THREE.PointsMaterial({
-      size: 0.48,
-      map: glowSprite,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.98,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    }));
-    treeGroup.add(bulbs);
-
-    // Зірка на верхівці + ореол
+    // Золота зірка на верхівці
     const starShape = new THREE.Shape();
     for (let i = 0; i < 10; i++) {
       const a = -Math.PI / 2 + (i * Math.PI) / 5;
@@ -655,54 +655,40 @@
     }
     starShape.closePath();
     const starMesh = new THREE.Mesh(
-      new THREE.ExtrudeGeometry(starShape, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2 }),
-      new THREE.MeshStandardMaterial({ color: 0xfff5b8, emissive: 0xffb703, emissiveIntensity: 1.65, metalness: 0.55, roughness: 0.18 })
+      new THREE.ExtrudeGeometry(starShape, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2 }),
+      new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.82, roughness: 0.22 })
     );
-    starMesh.position.set(0, 8.65, -0.1);
+    starMesh.position.set(0, 8.95, -0.11);
+    starMesh.castShadow = true;
     treeGroup.add(starMesh);
 
-    const starHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowSprite,
-      color: 0xffe082,
-      transparent: true,
-      opacity: 0.72,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    }));
-    starHalo.position.set(0, 8.68, 0);
-    starHalo.scale.set(3.6, 3.6, 1);
-    treeGroup.add(starHalo);
-
-    // 3D сніг
-    const snowCount = 1600;
+    // Легкий денний снігопад
+    const snowCount = 900;
     const snowPos = new Float32Array(snowCount * 3);
     for (let i = 0; i < snowCount; i++) {
-      snowPos[i * 3] = (Math.random() - 0.5) * 48;
-      snowPos[i * 3 + 1] = Math.random() * 26;
-      snowPos[i * 3 + 2] = (Math.random() - 0.5) * 48;
+      snowPos[i * 3] = (Math.random() - 0.5) * 44;
+      snowPos[i * 3 + 1] = Math.random() * 24;
+      snowPos[i * 3 + 2] = (Math.random() - 0.5) * 44;
     }
     const snowGeo = new THREE.BufferGeometry();
     snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-    const snowPoints = new THREE.Points(snowGeo, new THREE.PointsMaterial({
-      color: 0xf0f8ff,
-      size: 0.26,
-      map: snowSprite,
-      transparent: true,
-      opacity: 0.85,
-      depthWrite: false
-    }));
+    const snowPoints = new THREE.Points(
+      snowGeo,
+      new THREE.PointsMaterial({ color: 0xffffff, size: 0.22, transparent: true, opacity: 0.88, depthWrite: false })
+    );
     scene.add(snowPoints);
 
-    // 3D феєрверки з м'яким світінням
+    // Денний салют (кольорові димові/іскрові вибухи)
     const bursts3D = [];
+    const burstPalette = [0xe11d48, 0xf59e0b, 0x0284c7, 0x7c3aed, 0x059669];
     function spawnFirework3D(origin = null) {
-      const cx = origin ? origin.x : (Math.random() - 0.5) * 20;
-      const cy = origin ? origin.y : 9.2 + Math.random() * 6.5;
-      const cz = origin ? origin.z : (Math.random() - 0.5) * 14 - 4;
-      const count = 110;
+      const cx = origin ? origin.x : (Math.random() - 0.5) * 18;
+      const cy = origin ? origin.y : 10.5 + Math.random() * 5.0;
+      const cz = origin ? origin.z : (Math.random() - 0.5) * 12 - 5;
+      const count = 85;
       const positions = new Float32Array(count * 3);
       const velocities = new Float32Array(count * 3);
-      const color = palette[Math.floor(Math.random() * palette.length)];
+      const color = burstPalette[Math.floor(Math.random() * burstPalette.length)];
 
       for (let i = 0; i < count; i++) {
         positions[i * 3] = cx;
@@ -710,7 +696,7 @@
         positions[i * 3 + 2] = cz;
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
-        const speed = 3.2 + Math.random() * 4.8;
+        const speed = 2.8 + Math.random() * 4.2;
         velocities[i * 3] = Math.sin(phi) * Math.cos(theta) * speed;
         velocities[i * 3 + 1] = Math.cos(phi) * speed;
         velocities[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * speed;
@@ -718,22 +704,13 @@
 
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      const mat = new THREE.PointsMaterial({
-        color,
-        size: 0.55,
-        map: glowSprite,
-        transparent: true,
-        opacity: 1,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      });
+      const mat = new THREE.PointsMaterial({ color, size: 0.34, transparent: true, opacity: 0.95, depthWrite: false });
       const points = new THREE.Points(geo, mat);
       scene.add(points);
-      bursts3D.push({ points, geo, mat, velocities, age: 0, maxAge: 2.0 });
+      bursts3D.push({ points, geo, mat, velocities, age: 0, maxAge: 1.75 });
       audioEngine.playFireworkPop();
     }
 
-    // Клік по сцені запускає 3D салют
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let pointerDownPos = { x: 0, y: 0 };
@@ -750,11 +727,10 @@
       raycaster.setFromCamera(pointer, camera);
       const hit = new THREE.Vector3();
       raycaster.ray.at(15, hit);
-      hit.y = Math.max(5.0, Math.min(15, hit.y));
+      hit.y = Math.max(6.0, Math.min(15, hit.y));
       spawnFirework3D(hit);
     });
 
-    // Автозапуск музики при першій взаємодії
     ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
       window.addEventListener(ev, function onFirstInteract() {
         audioEngine.start();
@@ -770,7 +746,6 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Анімація
     const clock = new THREE.Clock();
     let fwTimer = 0;
     let titleShown = false;
@@ -780,33 +755,24 @@
       const elapsed = clock.elapsedTime;
       skyMat.uniforms.uTime.value = elapsed;
 
-      if (!titleShown && elapsed > 1.0) {
+      if (!titleShown && elapsed > 0.8) {
         titleShown = true;
         titleMain.classList.add('visible');
         titleYear.classList.add('visible');
       }
 
-      // Пульсація зірки, ореолу та світла
-      starMesh.rotation.y += dt * 0.85;
-      const pulse = 1 + Math.sin(elapsed * 3.8) * 0.14;
-      starHalo.scale.set(3.6 * pulse, 3.6 * pulse, 1);
-      treePointLight.intensity = 3.6 + Math.sin(elapsed * 3.2) * 0.9;
-      auraRing.material.opacity = 0.14 + Math.sin(elapsed * 2.4) * 0.05;
+      starMesh.rotation.y += dt * 0.7;
 
-      // Рух 3D снігу
       const sArr = snowGeo.attributes.position.array;
       for (let i = 0; i < snowCount; i++) {
-        sArr[i * 3 + 1] -= dt * (1.15 + (i % 5) * 0.32);
-        sArr[i * 3] += Math.sin(elapsed * 0.7 + i) * dt * 0.35;
-        if (sArr[i * 3 + 1] < 0) {
-          sArr[i * 3 + 1] = 24 + Math.random() * 4;
-        }
+        sArr[i * 3 + 1] -= dt * (1.1 + (i % 5) * 0.28);
+        sArr[i * 3] += Math.sin(elapsed * 0.65 + i) * dt * 0.3;
+        if (sArr[i * 3 + 1] < 0) sArr[i * 3 + 1] = 22 + Math.random() * 4;
       }
       snowGeo.attributes.position.needsUpdate = true;
 
-      // Феєрверки
       fwTimer += dt;
-      if (fwTimer >= 1.9) {
+      if (fwTimer >= 2.4) {
         fwTimer = 0;
         spawnFirework3D();
       }
@@ -816,7 +782,7 @@
         b.age += dt;
         const pArr = b.geo.attributes.position.array;
         for (let j = 0; j < pArr.length; j += 3) {
-          b.velocities[j + 1] -= 2.3 * dt;
+          b.velocities[j + 1] -= 2.5 * dt;
           pArr[j] += b.velocities[j] * dt;
           pArr[j + 1] += b.velocities[j + 1] * dt;
           pArr[j + 2] += b.velocities[j + 2] * dt;
