@@ -67,11 +67,35 @@
       border-color: rgba(52, 211, 153, 0.55);
       color: #d1fae5;
     }
+
+    .timecode-badge {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 20;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(10, 18, 40, 0.55);
+      color: #fde68a;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .timecode-badge.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
   <canvas id="scene"></canvas>
 
+  <div id="timecode-badge" class="timecode-badge" title="Натисніть або натисніть T, щоб сховати/показати">00:00 / 02:35 • idle</div>
   <button id="music-btn" class="music-float-btn" type="button" aria-label="Увімкнути або вимкнути музику">♪ Музика</button>
 
   <audio id="custom-audio" preload="metadata" crossorigin="anonymous"></audio>
@@ -81,6 +105,8 @@
       'use strict';
 
       const DEFAULT_CUSTOM_AUDIO_URL = './Різдвяна пісня.mp3';
+      const SANTA_LAUNCH_SEC = 37;
+      const SANTA_DEPART_SEC = 2 * 60 + 35; // 155 сек
 
       const canvas = document.getElementById('scene');
       const ctx = canvas.getContext('2d');
@@ -89,6 +115,7 @@
       const volumeSlider = { value: '0.65' };
       const customAudio = document.getElementById('custom-audio');
       const musicBtn = document.getElementById('music-btn');
+      const timecodeBadge = document.getElementById('timecode-badge');
 
       const STORAGE_KEY = 'winter_tree_custom_audio_url';
 
@@ -344,9 +371,10 @@
       let stars = [], snowflakes = [], treePoints = [], goldDust = [], rockets = [], bursts = [];
 
       const santaState = {
-        phase: 'fly',
+        phase: 'idle', // 'idle' | 'fly' | 'depart' | 'ascend' | 'done'
         timer: 0,
         x: -0.22,
+        prevX: -0.22,
         y: 0.26,
         rotation: 0,
         depthScale: 1,
@@ -359,7 +387,9 @@
         bannerPinned: false,
         bannerDrawProgress: 0,
         trajectoryIndex: 0,
-        dir: 1
+        dir: 1,
+        departFlashFired: false,
+        lastSongTime: 0
       };
 
       const FW_PALETTES = [
@@ -666,25 +696,32 @@
         ctx.restore();
       }
 
-      function drawSantaSleigh(x, y, scale, t) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(scale, scale);
-
+      function drawSantaTrail(t) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < santaState.trail.length; i++) {
           const pt = santaState.trail[i];
-          const age = (t - pt.time) / 1.65;
+          const maxAge = pt.isDepart ? 2.8 : 1.75;
+          const age = (t - pt.time) / maxAge;
           if (age >= 0 && age < 1) {
-            const alpha = (1 - age) * 0.62;
-            ctx.fillStyle = `rgba(255, 224, 130, ${alpha.toFixed(3)})`;
+            const alpha = (1 - age) * (pt.isDepart ? 0.92 : 0.65);
+            const radius = (1 - age) * (pt.isDepart ? 7.2 : 4.4);
+            ctx.fillStyle = pt.isDepart
+              ? `rgba(255, 236, 155, ${alpha.toFixed(3)})`
+              : `rgba(255, 224, 130, ${alpha.toFixed(3)})`;
             ctx.beginPath();
-            ctx.arc((pt.x - x) / scale, (pt.y - y) / scale, (1 - age) * 4.4, 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
             ctx.fill();
           }
         }
         ctx.restore();
+      }
+
+      function drawSantaSleigh(x, y, scale, t, dir, rotation) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rotation);
+        ctx.scale(scale * dir, scale);
 
         const deerFormation = [
           { dx: 74, dy: -2, phase: t * 9.6 + 0.0, scale: 0.93, isLead: false, rot: -0.025 },
@@ -855,15 +892,33 @@
         ctx.restore();
       }
 
+      function spawnHorizonFlash(x, y) {
+        skyFlashColor = [255, 224, 140];
+        skyFlashAlpha = Math.max(skyFlashAlpha, 0.34);
+        const pal = FW_PALETTES[1];
+        const parts = [];
+        for (let i = 0; i < 42; i++) {
+          const ang = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.15;
+          const spd = 45 + Math.random() * 140;
+          parts.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0,
+            maxLife: 1.1 + Math.random() * 0.8,
+            size: 1.6 + Math.random() * 2.4,
+            pal
+          });
+        }
+        bursts.push({ parts });
+        audioEngine.playFireworkPop();
+      }
+
       function triggerBannerFinale() {
         santaState.songFinished = true;
         santaState.bannerPinned = true;
-        if (santaState.phase !== 'ascend' && santaState.phase !== 'done') {
-          santaState.phase = 'ascend';
-          santaState.timer = 0;
-          santaState.dir = 1;
-          santaState.depthScale = 1;
-          santaState.depthAlpha = 1;
+        if (santaState.phase !== 'depart' && santaState.phase !== 'done') {
+          santaState.phase = 'done';
         }
       }
 
@@ -871,30 +926,61 @@
         triggerBannerFinale();
       });
 
-      function getTitleMetrics() {
-        const mainSize = width < 640
-          ? Math.max(40, Math.min(76, width * 0.145))
-          : Math.max(48, Math.min(118, width * 0.098));
-        const titleY = height > width * 1.15 ? height * 0.145 : height * 0.118;
-        return { mainSize, titleX: width * 0.5, titleY };
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      }
+
+      function getSongElapsedSec(dt) {
+        const mode = audioEngine.getMode();
+        if (mode === 'custom') {
+          return Number.isFinite(customAudio.currentTime) ? customAudio.currentTime : 0;
+        }
+        if (audioEngine.isPlaying()) {
+          santaState.synthPlayTimer += dt;
+        }
+        return santaState.synthPlayTimer;
       }
 
       function updateSantaState(dt, t) {
         const musicPlaying = audioEngine.isPlaying();
-        const mode = audioEngine.getMode();
+        const songTime = getSongElapsedSec(dt);
 
-        if (musicPlaying) {
+        if (musicPlaying && songTime > 0.05) {
           santaState.songStarted = true;
-          if (mode === 'synth') {
-            santaState.synthPlayTimer += dt;
-            if (santaState.synthPlayTimer >= 26 && !santaState.songFinished) {
-              triggerBannerFinale();
-            }
-          }
         }
 
-        if (santaState.songStarted && santaState.phase === 'idle') {
-          santaState.phase = 'delay';
+        // Якщо користувач перемотав трек назад до моменту вильоту
+        if (santaState.songStarted && songTime < SANTA_LAUNCH_SEC && !santaState.songFinished) {
+          santaState.phase = 'idle';
+          santaState.timer = 0;
+          santaState.depthScale = 1;
+          santaState.depthAlpha = 1;
+          santaState.trail = [];
+          santaState.departFlashFired = false;
+        }
+
+        // Виліт через 37 сек після початку пісні
+        if (santaState.songStarted && santaState.phase === 'idle' && songTime >= SANTA_LAUNCH_SEC) {
+          santaState.phase = 'fly';
+          santaState.timer = 0;
+          santaState.trajectoryIndex = 0;
+          santaState.dir = 1;
+          santaState.depthScale = 1;
+          santaState.depthAlpha = 1;
+          santaState.departFlashFired = false;
+        }
+
+        // Відліт у даль приблизно на 2 хв 35 сек (155 с)
+        if (
+          santaState.songStarted &&
+          songTime >= SANTA_DEPART_SEC &&
+          santaState.phase !== 'depart' &&
+          santaState.phase !== 'done'
+        ) {
+          santaState.phase = 'depart';
           santaState.timer = 0;
         }
 
@@ -902,421 +988,340 @@
           (p) => ({
             x: -0.24 + p * 1.48,
             y: 0.30 + Math.sin(p * Math.PI * 2) * 0.045,
-            rot: Math.cos(p * Math.PI * 2) * 0.06
+            rot: Math.cos(p * Math.PI * 2) * 0.06,
+            dir: 1
           }),
           (p) => ({
-            x: -0.24 + p * 1.48,
-            y: 0.38 - Math.sin(p * Math.PI) * 0.16,
-            rot: (0.5 - p) * 0.18
+            x: 1.24 - p * 1.48,
+            y: 0.24 + Math.sin(p * Math.PI * 2) * 0.05,
+            rot: -Math.cos(p * Math.PI * 2) * 0.06,
+            dir: -1
           })
         ];
 
-        santaState.dir = 1;
-
-        if (santaState.phase === 'delay' || santaState.phase === 'idle') {
-          santaState.phase = 'fly';
-          santaState.timer = 0;
-          santaState.trail = [];
-        } else if (santaState.phase === 'fly') {
+        if (santaState.phase === 'fly') {
           santaState.timer += dt;
-          const duration = 12.0;
-          const p = santaState.timer / duration;
-          const traj = trajectories[santaState.trajectoryIndex % trajectories.length](p);
-          santaState.x = traj.x;
-          santaState.y = traj.y;
-          santaState.rotation = traj.rot;
-          santaState.depthScale = 0.86;
-          santaState.depthAlpha = 0.88;
-          if (p >= 1) {
+          const cycleDuration = 16;
+          const prevCycle = Math.floor((santaState.timer - dt) / cycleDuration);
+          const currCycle = Math.floor(santaState.timer / cycleDuration);
+          if (currCycle > prevCycle && santaState.timer > dt) {
             santaState.trajectoryIndex = (santaState.trajectoryIndex + 1) % trajectories.length;
-            santaState.timer = 0;
-            santaState.trail = [];
           }
-        } else if (santaState.phase === 'ascend') {
-          santaState.timer += dt;
-          const farProgress = Math.min(1, santaState.timer / 3.8);
-          const ease = farProgress * farProgress;
-          santaState.x += (0.24 + ease * 0.18) * dt;
-          santaState.y -= (0.09 + ease * 0.11) * dt;
-          santaState.rotation = -0.14 - ease * 0.16;
-          santaState.depthScale = Math.max(0.14, 0.86 * (1 - ease * 0.82));
-          santaState.depthAlpha = Math.max(0, 0.88 * (1 - farProgress));
-          santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.75);
-          if (farProgress >= 1 || santaState.x > 1.38 || santaState.y < -0.2) {
-            santaState.phase = 'done';
-            santaState.bannerPinned = true;
-            santaState.trail = [];
-          }
-        } else if (santaState.phase === 'done') {
-          santaState.bannerPinned = true;
-          if (santaState.bannerAlpha < 1) {
-            santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.85);
-          }
-        }
-      }
 
-      function drawSantaLayer() {
-        const active = santaState.phase === 'fly' || santaState.phase === 'write_banner' || santaState.phase === 'ascend';
-        if (!active) return;
+          const p = (santaState.timer % cycleDuration) / cycleDuration;
+          const fn = trajectories[santaState.trajectoryIndex];
+          const pos = fn(p);
 
-        const sx = santaState.x * width;
-        const sy = santaState.y * height;
-        santaState.trail.push({ x: sx, y: sy, time: elapsed });
-        if (santaState.trail.length > 36) santaState.trail.shift();
+          santaState.prevX = santaState.x;
+          santaState.x = pos.x;
+          santaState.y = pos.y;
+          santaState.rotation = pos.rot;
+          santaState.dir = pos.dir;
+          santaState.depthScale = 1;
+          santaState.depthAlpha = 1;
 
-        ctx.save();
-        ctx.globalAlpha = santaState.depthAlpha;
-        ctx.translate(sx, sy);
-        ctx.scale(santaState.dir, 1);
-        ctx.rotate(santaState.rotation);
-        const mobileZoom = width < 640 ? 0.68 : 0.94;
-        const sleighScale = Math.max(0.42, Math.min(width, height) / 1060) * mobileZoom * santaState.depthScale;
-        drawSantaSleigh(0, 0, sleighScale, elapsed);
-        ctx.restore();
-      }
-
-      class FireworkRocket {
-        constructor(startX, startY, targetX, targetY, palette, pattern) {
-          this.x = startX; this.y = startY; this.targetX = targetX; this.targetY = targetY;
-          this.palette = palette; this.pattern = pattern; this.trail = [];
-          const dx = targetX - startX, dy = targetY - startY;
-          const dist = Math.hypot(dx, dy) || 1;
-          const speed = Math.max(440, Math.min(720, dist * 1.55));
-          this.vx = (dx / dist) * speed; this.vy = (dy / dist) * speed;
-        }
-        update(dt) {
-          this.trail.push({ x: this.x, y: this.y });
-          if (this.trail.length > 14) this.trail.shift();
-          this.x += this.vx * dt; this.y += this.vy * dt;
-          if (Math.hypot(this.targetX - this.x, this.targetY - this.y) < 22 || this.y <= this.targetY) {
-            bursts.push(new FireworkBurst(this.x, this.y, this.palette, this.pattern));
-            audioEngine.playFireworkPop();
-            skyFlashAlpha = Math.min(0.16, skyFlashAlpha + 0.1);
-            skyFlashColor = this.palette.outer;
-            return false;
-          }
-          return true;
-        }
-        draw() {
-          const [r, g, b] = this.palette.core;
-          this.trail.forEach((p, i) => {
-            const ratio = (i + 1) / this.trail.length;
-            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(ratio * 0.75).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(p.x, p.y, 1.2 + ratio * 2.0, 0, Math.PI * 2); ctx.fill();
+          santaState.trail.push({
+            x: santaState.x * width,
+            y: santaState.y * height,
+            time: t,
+            isDepart: false
           });
-        }
-      }
+          if (santaState.trail.length > 100) santaState.trail.shift();
+        } else if (santaState.phase === 'depart') {
+          santaState.timer += dt;
+          const departDuration = 7.5;
+          const k = Math.min(1, santaState.timer / departDuration);
+          const ease = k * k * (3 - 2 * k);
 
-      class FireworkBurst {
-        constructor(cx, cy, palette, pattern) {
-          this.cx = cx; this.cy = cy; this.palette = palette; this.pattern = pattern || 'chrysanthemum';
-          this.age = 0; this.maxAge = this.pattern === 'willow' ? 2.8 : 2.3; this.particles = [];
-          const isRing = this.pattern === 'ring', isWillow = this.pattern === 'willow';
-          const count = isRing ? 64 : 88;
-          for (let i = 0; i < count; i++) {
-            const angle = (Math.PI * 2 * i) / count + (isRing ? 0 : (Math.random() - 0.5) * 0.12);
-            const speed = isRing ? 145 + (Math.random() - 0.5) * 14 : isWillow ? 55 + Math.random() * 135 : 65 + Math.random() * 150;
-            this.particles.push({
-              x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-              size: isWillow ? 1.7 : 1.5 + Math.random() * 1.6,
-              color: isWillow ? [255, 218, 120] : i % 3 === 0 ? palette.core : palette.outer,
-              history: []
-            });
+          santaState.prevX = santaState.x;
+          santaState.x += (0.56 - santaState.x) * (dt * 0.65);
+          santaState.y += (0.18 - santaState.y) * (dt * 0.55) - dt * 0.015;
+          santaState.rotation = -0.14 * ease;
+          santaState.dir = santaState.x <= 0.56 ? 1 : -1;
+          santaState.depthScale = Math.max(0.06, 1 - ease * 0.94);
+          santaState.depthAlpha = Math.max(0, 1 - ease);
+
+          santaState.trail.push({
+            x: santaState.x * width,
+            y: santaState.y * height,
+            time: t,
+            isDepart: true
+          });
+          if (santaState.trail.length > 140) santaState.trail.shift();
+
+          if (k >= 0.85 && !santaState.departFlashFired) {
+            santaState.departFlashFired = true;
+            spawnHorizonFlash(santaState.x * width, santaState.y * height);
+          }
+
+          if (k >= 1) {
+            triggerBannerFinale();
           }
         }
-        update(dt) {
-          this.age += dt;
-          if (this.age >= this.maxAge) return false;
-          const isWillow = this.pattern === 'willow';
-          const drag = Math.exp((isWillow ? -1.1 : -1.5) * dt);
-          const gravity = (isWillow ? 72 : 50) * dt;
-          const maxHist = isWillow ? 9 : 5;
-          for (const p of this.particles) {
-            p.history.push({ x: p.x, y: p.y });
-            if (p.history.length > maxHist) p.history.shift();
-            p.vx *= drag; p.vy = p.vy * drag + gravity; p.x += p.vx * dt; p.y += p.vy * dt;
-          }
-          return true;
+
+        if (santaState.bannerPinned) {
+          santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.7);
+          santaState.bannerDrawProgress = Math.min(1, santaState.bannerDrawProgress + dt * 0.55);
         }
-        draw() {
-          const fade = Math.max(0, 1 - Math.pow(this.age / this.maxAge, 1.35));
-          ctx.save(); ctx.globalCompositeOperation = 'lighter';
-          for (const p of this.particles) {
-            const [r, g, b] = p.color;
-            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${fade.toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.restore();
+
+        santaState.lastSongTime = songTime;
+        if (timecodeBadge) {
+          timecodeBadge.textContent = `${formatTime(songTime)} / ${formatTime(SANTA_DEPART_SEC)} • ${santaState.phase}`;
         }
       }
 
-      function launchFirework(targetX, targetY) {
-        const patterns = ['chrysanthemum', 'ring', 'willow'];
-        const palette = FW_PALETTES[Math.floor(Math.random() * FW_PALETTES.length)];
-        const pattern = patterns[Math.floor(Math.random() * patterns.length)];
-        rockets.push(new FireworkRocket(targetX + (Math.random() - 0.5) * 90, height * 0.80, targetX, targetY, palette, pattern));
-      }
-
-      function launchSalvo(count) {
-        for (let i = 0; i < count; i++) {
-          launchFirework(width * (0.14 + (0.72 * i) / Math.max(1, count - 1)), height * (0.15 + Math.random() * 0.22));
-        }
-      }
-
-      function drawTopStar(cx, cy, outerR, innerR, t, alpha) {
-        if (alpha <= 0.01) return;
-        const pulse = 1 + 0.1 * Math.sin(t * 4.2);
-        ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'lighter';
-        ctx.translate(cx, cy);
-        ctx.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const a = -Math.PI / 2 + (i * Math.PI) / 5;
-          const r = (i % 2 === 0 ? outerR : innerR) * pulse;
-          const x = Math.cos(a) * r, y = Math.sin(a) * r;
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-        ctx.fillStyle = '#fcd34d';
-        ctx.fill();
-        ctx.restore();
-      }
-
-      function drawTree(t, angle, reveal) {
-        const isPortrait = height > width * 1.15;
+      function drawTreeAndStar(t) {
         const cx = width * 0.5;
-        const treeHeight = isPortrait
-          ? Math.min(height * 0.54, width * 1.18, 490)
-          : Math.min(height * 0.58, width * 0.66, 510);
-        const maxRadius = treeHeight * (isPortrait ? 0.42 : 0.38);
-        const baseY = height * (isPortrait ? 0.83 : 0.805);
-        const topY = baseY - treeHeight;
+        const baseY = height * 0.78;
+        const treeH = Math.min(height * 0.52, width * 0.64);
+        const maxR = Math.min(width * 0.28, treeH * 0.52);
+
+        const trunkW = Math.max(12, maxR * 0.16);
+        const trunkH = Math.max(24, treeH * 0.09);
+        ctx.fillStyle = '#3b2314';
+        ctx.fillRect(cx - trunkW * 0.5, baseY - trunkH * 0.2, trunkW, trunkH);
 
         const projected = [];
         for (const pt of treePoints) {
-          if (pt.p > reveal) continue;
-          const a = pt.angle + angle;
-          const r = pt.radius * maxRadius;
-          projected.push({
-            kind: pt.kind, x: cx + Math.cos(a) * r, y: topY + pt.p * treeHeight, z: Math.sin(a),
-            size: pt.size, shade: pt.shade, color: pt.color, style: pt.style, phase: pt.phase, speed: pt.speed
-          });
+          if (pt.p > revealProgress) continue;
+          const ang = pt.angle + treeAngle;
+          const cos = Math.cos(ang);
+          const sin = Math.sin(ang);
+          const r = pt.radius * maxR;
+          const x = cx + cos * r;
+          const y = baseY - (1 - pt.p) * treeH;
+          projected.push({ pt, x, y, depth: sin });
         }
-        projected.sort((a, b) => a.z - b.z);
+        projected.sort((a, b) => a.depth - b.depth);
 
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        const treeAura = ctx.createRadialGradient(cx, topY + treeHeight * 0.55, 12, cx, topY + treeHeight * 0.55, treeHeight * 0.62);
-        treeAura.addColorStop(0, 'rgba(255, 212, 110, 0.16)');
-        treeAura.addColorStop(0.55, 'rgba(34, 197, 94, 0.09)');
-        treeAura.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = treeAura;
-        ctx.beginPath();
-        ctx.arc(cx, topY + treeHeight * 0.55, treeHeight * 0.62, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        const trunkW = Math.max(18, maxRadius * 0.22);
-        const trunkH = Math.max(24, treeHeight * 0.11);
-        const trunkGrad = ctx.createLinearGradient(cx - trunkW * 0.5, baseY - trunkH, cx + trunkW * 0.5, baseY);
-        trunkGrad.addColorStop(0, '#3b2112');
-        trunkGrad.addColorStop(0.5, '#6b3e22');
-        trunkGrad.addColorStop(1, '#29150b');
-        ctx.fillStyle = trunkGrad;
-        ctx.fillRect(cx - trunkW * 0.5, baseY - trunkH * 0.4, trunkW, trunkH);
-
-        for (const p of projected) {
-          const depth = (p.z + 1) * 0.5;
-          if (p.kind === 'needle') {
-            const rCol = Math.floor(8 + depth * 14);
-            const gCol = Math.floor(54 + p.shade * 76 + depth * 44);
-            const bCol = Math.floor(26 + p.shade * 26 + depth * 22);
-            ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${(0.52 + depth * 0.45).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.78 + depth * 0.35), 0, Math.PI * 2); ctx.fill();
-          } else if (p.kind === 'garland') {
-            const tw = 0.55 + 0.45 * Math.sin(t * 4.5 + p.phase);
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.fillStyle = `rgba(255, 232, 148, ${(0.28 + tw * 0.65).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.7 + tw * 0.45), 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
-          } else if (p.kind === 'bulb') {
-            const [r, g, b] = p.color;
-            const pulse = 0.55 + 0.45 * Math.sin(t * p.speed + p.phase);
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            const glow = ctx.createRadialGradient(p.x, p.y, 0.5, p.x, p.y, p.size * 3.1);
-            glow.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${(0.65 * pulse).toFixed(3)})`);
-            glow.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-            ctx.fillStyle = glow;
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 3.1, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
-            ctx.fillStyle = `rgba(255, 252, 235, ${(0.5 + 0.45 * pulse).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.62, 0, Math.PI * 2); ctx.fill();
-          } else if (p.kind === 'ornament') {
-            const rad = p.size * (0.68 + depth * 0.36);
-            const ballGrad = ctx.createRadialGradient(p.x - rad * 0.35, p.y - rad * 0.35, rad * 0.12, p.x, p.y, rad);
-            ballGrad.addColorStop(0, p.style.light);
-            ballGrad.addColorStop(0.35, p.style.main);
-            ballGrad.addColorStop(1, p.style.dark);
-            ctx.fillStyle = ballGrad;
-            ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#fde047';
-            ctx.fillRect(p.x - rad * 0.25, p.y - rad * 1.15, rad * 0.5, rad * 0.28);
+        for (const item of projected) {
+          const { pt, x, y, depth } = item;
+          const depthScale = 0.72 + 0.36 * ((depth + 1) * 0.5);
+          if (pt.kind === 'needle') {
+            const g = Math.floor(82 + pt.shade * 68 + depth * 18);
+            ctx.fillStyle = `rgb(14, ${Math.max(40, g)}, 56)`;
+            ctx.beginPath();
+            ctx.arc(x, y, pt.size * depthScale * 0.65, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (pt.kind === 'garland') {
+            const pulse = 0.65 + 0.35 * Math.sin(t * 3 + pt.phase);
+            ctx.fillStyle = `rgba(255, 224, 130, ${(0.45 * pulse).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x, y, pt.size * depthScale * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (pt.kind === 'bulb') {
+            const [r, g, b] = pt.color;
+            const pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * pt.speed + pt.phase));
+            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${pulse.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x, y, pt.size * depthScale * 0.65, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (pt.kind === 'ornament') {
+            const rad = pt.size * depthScale * 0.75;
+            const grad = ctx.createRadialGradient(x - rad * 0.3, y - rad * 0.3, rad * 0.1, x, y, rad);
+            grad.addColorStop(0, pt.style.light);
+            grad.addColorStop(0.45, pt.style.main);
+            grad.addColorStop(1, pt.style.dark);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(x, y, rad, 0, Math.PI * 2);
+            ctx.fill();
           }
         }
-        drawTopStar(cx, topY - 14, Math.max(22, treeHeight * 0.068), Math.max(9, treeHeight * 0.028), t, Math.min(1, reveal * 1.25));
-      }
 
-      function updateAndDrawSnow(dt, t) {
-        for (const s of snowflakes) {
-          s.y += s.speed * dt; s.x += Math.sin(t * 0.9 + s.phase) * s.drift * dt;
-          if (s.y > height + 10) { s.y = -10; s.x = Math.random() * width; }
-          ctx.fillStyle = `rgba(226, 238, 255, ${s.alpha.toFixed(3)})`;
-          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+        // Зірка на верхівці
+        const starY = baseY - treeH - 8;
+        const outerR = Math.max(14, maxR * 0.18);
+        const innerR = outerR * 0.45;
+        ctx.save();
+        ctx.translate(cx, starY);
+        ctx.rotate(Math.sin(t * 1.2) * 0.08);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? outerR : innerR;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
         }
-      }
-
-      function updateAndDrawGoldDust(dt, t) {
-        ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        for (const d of goldDust) {
-          d.x += (d.vx + Math.sin(t * 1.4 + d.phase) * 10) * dt; d.y += d.vy * dt;
-          if (d.y < height * 0.04) d.y = height * 0.6;
-          ctx.fillStyle = `rgba(255, 224, 130, ${d.alpha.toFixed(3)})`;
-          ctx.beginPath(); ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2); ctx.fill();
-        }
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
       }
 
-      function drawTitleOverlay() {
-        const isWriting = santaState.phase === 'write_banner';
-        const alpha = santaState.bannerPinned
-          ? Math.min(1, Math.max(santaState.bannerAlpha, isWriting ? 0.35 : 0))
-          : 0;
-        if (alpha <= 0.01) return;
+      function updateAndDrawFireworks(dt) {
+        fwTimer += dt;
+        if (fwTimer > (grandSalvoTriggered ? 0.55 : 1.45)) {
+          fwTimer = 0;
+          const pal = FW_PALETTES[Math.floor(Math.random() * FW_PALETTES.length)];
+          const bx = width * (0.16 + Math.random() * 0.68);
+          const by = height * (0.14 + Math.random() * 0.28);
+          const parts = [];
+          for (let i = 0; i < 36; i++) {
+            const ang = (Math.PI * 2 * i) / 36;
+            const spd = 50 + Math.random() * 135;
+            parts.push({
+              x: bx, y: by,
+              vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+              life: 0, maxLife: 1.0 + Math.random() * 0.6,
+              size: 1.5 + Math.random() * 2.0, pal
+            });
+          }
+          bursts.push({ parts });
+          audioEngine.playFireworkPop();
+        }
 
-        const { mainSize, titleX, titleY } = getTitleMetrics();
-        const shimmer = 0.86 + 0.14 * Math.sin(elapsed * 2.6);
-        const yPos = titleY - (1 - alpha) * 16 + Math.sin(elapsed * 1.4) * 3;
-        const text = 'Happy New Year';
+        for (let b = bursts.length - 1; b >= 0; b--) {
+          const burst = bursts[b];
+          let alive = false;
+          for (const p of burst.parts) {
+            p.life += dt;
+            if (p.life >= p.maxLife) continue;
+            alive = true;
+            p.vy += 65 * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            const alpha = 1 - p.life / p.maxLife;
+            const [r, g, bl] = p.life < 0.16 ? p.pal.core : p.pal.outer;
+            ctx.fillStyle = `rgba(${r}, ${g}, ${bl}, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (!alive) bursts.splice(b, 1);
+        }
+      }
 
-        ctx.save();
-        ctx.font = `400 ${mainSize}px "Great Vibes", "Brush Script MT", Georgia, cursive`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        if (isWriting) {
-          const metrics = ctx.measureText(text);
-          const spanW = Math.max(mainSize * 3.8, metrics.width + mainSize * 0.7);
-          const clipW = spanW * Math.max(0.06, santaState.bannerDrawProgress);
+      function drawSnowAndDust(dt, t) {
+        for (const f of snowflakes) {
+          f.y += f.speed * dt;
+          f.x += Math.sin(t * 0.8 + f.phase) * f.drift * dt;
+          if (f.y > height) { f.y = -6; f.x = Math.random() * width; }
+          if (f.x < 0) f.x += width;
+          if (f.x > width) f.x -= width;
+          ctx.fillStyle = `rgba(241, 248, 255, ${f.alpha.toFixed(3)})`;
           ctx.beginPath();
-          ctx.rect(titleX - spanW * 0.5, yPos - mainSize * 0.9, clipW, mainSize * 1.8);
-          ctx.clip();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
         }
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha;
-        const glowGrad = ctx.createRadialGradient(titleX, yPos, 8, titleX, yPos, mainSize * 2.9);
-        glowGrad.addColorStop(0, `rgba(253, 224, 71, ${(0.34 * shimmer).toFixed(3)})`);
-        glowGrad.addColorStop(0.55, `rgba(251, 191, 36, ${(0.12 * shimmer).toFixed(3)})`);
-        glowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = glowGrad;
-        ctx.beginPath();
-        ctx.arc(titleX, yPos, mainSize * 2.9, 0, Math.PI * 2);
-        ctx.fill();
+        for (const g of goldDust) {
+          g.x += g.vx * dt;
+          g.y += g.vy * dt;
+          if (g.y < height * 0.04) {
+            g.y = height * 0.42;
+            g.x = width * (0.1 + Math.random() * 0.8);
+          }
+          const pulse = 0.5 + 0.5 * Math.sin(t * 2.5 + g.phase);
+          ctx.fillStyle = `rgba(253, 224, 71, ${(g.alpha * pulse).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, g.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
+      }
 
-        const textGrad = ctx.createLinearGradient(
-          titleX - mainSize * 2.4, yPos - mainSize * 0.45,
-          titleX + mainSize * 2.4, yPos + mainSize * 0.45
-        );
-        textGrad.addColorStop(0, '#fef08a');
-        textGrad.addColorStop(0.45, '#fde047');
-        textGrad.addColorStop(0.75, '#fffbeb');
-        textGrad.addColorStop(1, '#f59e0b');
-
-        ctx.globalAlpha = alpha;
-        ctx.shadowColor = 'rgba(253, 224, 71, 0.95)';
-        ctx.shadowBlur = 28 * shimmer;
-        ctx.lineWidth = Math.max(1.4, mainSize * 0.026);
-        ctx.strokeStyle = 'rgba(120, 53, 15, 0.5)';
-        ctx.strokeText(text, titleX, yPos);
-        ctx.fillStyle = textGrad;
-        ctx.fillText(text, titleX, yPos);
-
+      function drawFinaleBanner() {
+        if (santaState.bannerAlpha <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = santaState.bannerAlpha;
+        const cx = width * 0.5;
+        const cy = height * 0.16;
+        const size = Math.min(76, Math.max(36, width * 0.065));
+        ctx.font = `700 ${size}px 'Great Vibes', cursive`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fef08a';
+        ctx.shadowColor = 'rgba(250, 204, 21, 0.55)';
+        ctx.shadowBlur = 22;
+        ctx.fillText('Happy New Year', cx, cy);
         ctx.restore();
+      }
+
+      function render(dt) {
+        elapsed += dt;
+        sequenceTime += dt;
+        treeAngle += dt * 0.45;
+        revealProgress = Math.min(1, revealProgress + dt * 0.28);
+        if (sequenceTime > 12) grandSalvoTriggered = true;
+
+        ctx.drawImage(bgCanvas, 0, 0, width, height);
+
+        if (skyFlashAlpha > 0.005) {
+          const [r, g, b] = skyFlashColor;
+          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${skyFlashAlpha.toFixed(3)})`;
+          ctx.fillRect(0, 0, width, height);
+          skyFlashAlpha = Math.max(0, skyFlashAlpha - dt * 0.45);
+        }
+
+        drawStars(elapsed);
+        drawAurora(elapsed);
+        updateAndDrawFireworks(dt);
+        drawTreeAndStar(elapsed);
+
+        updateSantaState(dt, elapsed);
+        drawSantaTrail(elapsed);
+
+        if (santaState.phase === 'fly' || santaState.phase === 'depart') {
+          ctx.save();
+          ctx.globalAlpha = santaState.depthAlpha;
+          const baseScale = Math.min(width, height) / 920;
+          drawSantaSleigh(
+            santaState.x * width,
+            santaState.y * height,
+            baseScale * santaState.depthScale,
+            elapsed,
+            santaState.dir,
+            santaState.rotation
+          );
+          ctx.restore();
+        }
+
+        drawSnowAndDust(dt, elapsed);
+        drawFinaleBanner();
+      }
+
+      function loop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+        if (!isPaused) render(dt);
+        window.requestAnimationFrame(loop);
       }
 
       function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
-        width = window.innerWidth; height = window.innerHeight;
+        width = window.innerWidth;
+        height = window.innerHeight;
         canvas.width = Math.max(1, Math.floor(width * dpr));
         canvas.height = Math.max(1, Math.floor(height * dpr));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        buildBackground(); initStars(); initSnow(); initGoldDust();
+        buildBackground();
+        initStars();
+        initSnow();
+        initGoldDust();
       }
 
-      function renderFrame(timestamp) {
-        if (!lastTimestamp) lastTimestamp = timestamp;
-        const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastTimestamp) / 1000));
-        lastTimestamp = timestamp;
-
-        if (!isPaused) {
-          elapsed += dt; sequenceTime += dt; treeAngle += dt * 0.42;
-          revealProgress = Math.min(1, sequenceTime / 3.2);
-          if (sequenceTime >= 3.6 && !grandSalvoTriggered) { grandSalvoTriggered = true; launchSalvo(3); }
-          if (sequenceTime >= 8.0 && santaState.phase === 'idle') {
-            santaState.songStarted = true;
-            santaState.phase = 'fly';
-            santaState.timer = 0;
-            santaState.dir = 1;
-            santaState.trail = [];
-          }
-          if (sequenceTime >= 18.0 && !santaState.songFinished) {
-            triggerBannerFinale();
-          }
-          fwTimer += dt;
-          if (fwTimer >= 1.4) { fwTimer = 0; launchFirework(width * (0.14 + Math.random() * 0.72), height * (0.14 + Math.random() * 0.28)); }
-          rockets = rockets.filter((r) => r.update(dt));
-          bursts = bursts.filter((b) => b.update(dt));
-        }
-
-        ctx.save();
-        ctx.drawImage(bgCanvas, 0, 0, width, height);
-        drawStars(elapsed);
-        drawAurora(elapsed);
-        updateSantaState(dt, elapsed);
-
-        drawSantaLayer();
-
-        for (const r of rockets) r.draw();
-        for (const b of bursts) b.draw();
-
-        drawTree(elapsed, treeAngle, revealProgress);
-        updateAndDrawGoldDust(dt, elapsed);
-        updateAndDrawSnow(dt, elapsed);
-        ctx.restore();
-
-        drawTitleOverlay();
-
-        requestAnimationFrame(renderFrame);
-      }
-
-      canvas.addEventListener('pointerup', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        launchFirework(e.clientX - rect.left, e.clientY - rect.top);
+      musicBtn.addEventListener('click', () => {
+        audioEngine.toggle();
       });
 
-      if (musicBtn) {
-        musicBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          audioEngine.toggle();
-        });
-      }
+      timecodeBadge.addEventListener('click', () => {
+        timecodeBadge.classList.toggle('is-hidden');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 't' || e.key === 'T' || e.key === 'е' || e.key === 'Е') {
+          timecodeBadge.classList.toggle('is-hidden');
+        }
+      });
 
       window.addEventListener('resize', resize);
-      initTreePoints(); resize();
-      requestAnimationFrame(renderFrame);
+      initTreePoints();
+      resize();
+      window.requestAnimationFrame(loop);
     })();
   </script>
 </body>
