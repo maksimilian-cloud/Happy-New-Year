@@ -34,6 +34,8 @@
       touch-action: manipulation;
     }
 
+    .music-drawer.is-open { display: flex; }
+
     .music-float-btn {
       position: fixed;
       top: 16px;
@@ -70,9 +72,28 @@
   </style>
 </head>
 <body>
-  <canvas id="scene" style="display:none"></canvas>
-
+  <canvas id="scene"></canvas>
   <button id="music-btn" class="music-float-btn" type="button" aria-label="Увімкнути або вимкнути музику">♪ Музика</button>
+    <div class="music-drawer-row">
+      <select id="music-mode-select" aria-label="Режим музики">
+        <option value="synth">Синтезатор</option>
+        <option value="custom">Свій трек (файл / URL)</option>
+      </select>
+      <label class="music-float-btn" style="padding:7px 11px;border-radius:10px;font-size:12px;">
+        Файл
+        <input id="music-file-input" type="file" accept="audio/*" style="display:none" />
+      </label>
+    </div>
+    <div class="music-drawer-row">
+      <input id="music-url-input" type="url" placeholder="Вставте посилання на .mp3 / .ogg / .wav" />
+      <button id="music-url-apply" type="button">Задати</button>
+    </div>
+    <div class="music-drawer-row">
+      <span style="color:#cbd5e1;">Гучність</span>
+      <input id="music-volume-input" type="range" min="0" max="1" step="0.01" value="0.65" style="flex:1;" />
+      <button id="music-reset-btn" type="button">Скинути</button>
+    </div>
+  </div>
 
   <audio id="custom-audio" preload="metadata" crossorigin="anonymous"></audio>
 
@@ -285,7 +306,7 @@
           gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
           src.connect(filter); filter.connect(gain); gain.connect(masterGain); gain.connect(delayNode);
-          src.start(now); src.stop(now + 0.9);
+          // silent
         }
 
         function isPlaying() {
@@ -335,8 +356,69 @@
           } catch (_) {}
         }
 
+        function setVolume(val) {
+          volume = Math.max(0, Math.min(1, parseFloat(val) || 0));
+          customAudio.volume = volume;
+          if (audioCtx && masterGain && isEnabled && mode === 'synth') {
+            masterGain.gain.setTargetAtTime(Math.max(0.0001, volume), audioCtx.currentTime, 0.05);
+          }
+        }
+
+        function setMode(nextMode) {
+          mode = nextMode === 'custom' ? 'custom' : 'synth';
+          
+          if (mode === 'synth') {
+            trackInfo.textContent = 'Джерело: вбудований синтезатор';
+            if (isEnabled) start();
+          } else {
+            const src = customAudio.currentSrc || customAudio.src || DEFAULT_CUSTOM_AUDIO_URL;
+            if (src) {
+              customAudio.src = src;
+              trackInfo.textContent = 'Трек: ' + decodeURIComponent(src.split('/').pop() || src);
+              if (isEnabled) start();
+            } else {
+              trackInfo.textContent = 'Оберіть файл або вставте URL треку';
+            }
+          }
+        }
+
+        function setCustomUrl(url) {
+          const trimmed = (url || '').trim();
+          if (!trimmed) return;
+          try { localStorage.setItem(STORAGE_KEY, trimmed); } catch (_) {}
+          customAudio.src = trimmed;
+          mode = 'custom';
+          if (musicModeSelect) musicModeSelect.value = 'custom';
+          trackInfo.textContent = 'Трек: ' + trimmed;
+          start();
+        }
+
+        function setCustomFile(file) {
+          if (!file) return;
+          const blobUrl = URL.createObjectURL(file);
+          customAudio.src = blobUrl;
+          mode = 'custom';
+          if (musicModeSelect) musicModeSelect.value = 'custom';
+          trackInfo.textContent = 'Файл: ' + file.name;
+          start();
+        }
+
+        function resetToDefault() {
+          try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+          customAudio.pause();
+          customAudio.removeAttribute('src');
+          
+          setMode('synth');
+        }
+
+        if (mode === 'custom' && customAudio.src) {
+          trackInfo.textContent = 'Трек: ' + decodeURIComponent(customAudio.src.split('/').pop() || customAudio.src);
+          if (musicModeSelect) musicModeSelect.value = 'custom';
+        }
+
         return {
           start, stop, toggle, playFireworkPop, isPlaying, speakSantaGreeting,
+          setVolume, setMode, setCustomUrl, setCustomFile, resetToDefault,
           getMode: () => mode,
           onSongEnded: (cb) => { onSongEndedCallback = cb; }
         };
@@ -1388,8 +1470,48 @@
       }
 
       function renderFrame(timestamp) {
-        // Режим «тільки музика»: візуальну сцену вимкнено
-        return;
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastTimestamp) / 1000));
+        lastTimestamp = timestamp;
+
+        if (!isPaused) {
+          elapsed += dt; sequenceTime += dt; treeAngle += dt * 0.42;
+          revealProgress = Math.min(1, sequenceTime / 3.2);
+          if (sequenceTime >= 3.6 && !grandSalvoTriggered) { grandSalvoTriggered = true; launchSalvo(3); }
+          if (sequenceTime >= 8.0 && santaState.phase === 'idle') {
+            santaState.songStarted = true;
+            santaState.phase = 'fly';
+            santaState.timer = 0;
+            santaState.dir = 1;
+            santaState.trail = [];
+          }
+          if (sequenceTime >= 16.0 && !santaState.songFinished) {
+            triggerSongEndFinale();
+          }
+          fwTimer += dt;
+          if (fwTimer >= 1.4) { fwTimer = 0; launchFirework(width * (0.14 + Math.random() * 0.72), height * (0.14 + Math.random() * 0.28)); }
+          rockets = rockets.filter((r) => r.update(dt));
+          bursts = bursts.filter((b) => b.update(dt));
+        }
+
+        ctx.save();
+
+        ctx.drawImage(bgCanvas, 0, 0, width, height);
+        drawStars(elapsed);
+        drawAurora(elapsed);
+        updateSantaState(dt, elapsed);
+
+        for (const r of rockets) r.draw();
+        for (const b of bursts) b.draw();
+
+        drawSantaLayer();
+        drawTree(elapsed, treeAngle, revealProgress);
+        updateAndDrawGoldDust(dt, elapsed);
+        updateAndDrawSnow(dt, elapsed);
+        ctx.restore();
+                drawTitleOverlay();
+
+        requestAnimationFrame(renderFrame);
       }
 
       canvas.addEventListener('pointerup', (e) => {
@@ -1404,24 +1526,11 @@
         });
       }
 
-      ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
-        window.addEventListener(ev, function unlockAudioOnce() {
-          audioEngine.start();
-          window.removeEventListener('pointerdown', unlockAudioOnce);
-          window.removeEventListener('keydown', unlockAudioOnce);
-          window.removeEventListener('touchstart', unlockAudioOnce);
-        }, { passive: true });
-      });
+// audio unlock disabled (silent mode)
 
-      if (musicBtn) {
-        musicBtn.style.position = 'static';
-        musicBtn.style.padding = '16px 28px';
-        musicBtn.style.fontSize = '18px';
-        document.body.style.display = 'flex';
-        document.body.style.alignItems = 'center';
-        document.body.style.justifyContent = 'center';
-        document.body.style.background = '#030612';
-      }
+      window.addEventListener('resize', resize);
+      initTreePoints(); resize();
+      requestAnimationFrame(renderFrame);
     })();
   </script>
 </body>
