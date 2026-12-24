@@ -72,7 +72,7 @@
 <body>
   <canvas id="scene"></canvas>
 
-  <button id="music-btn" class="music-float-btn" type="button" aria-label="Увімкнути або вимкнути музику">♪ Музика</button>
+  <button id="music-btn" class="music-float-btn" type="button" style="display:none" aria-label="Музика вимкнена">♪ Без звуку</button>
 
   <audio id="custom-audio" preload="metadata" crossorigin="anonymous"></audio>
 
@@ -239,7 +239,7 @@
           if (mode === 'custom') {
             stopSynthLoop();
             customAudio.volume = volume;
-            customAudio.play().catch(() => {
+            if (false) customAudio.play().catch(() => {
               trackInfo.textContent = 'Автозапуск заблоковано або помилка треку';
             });
           } else {
@@ -285,7 +285,7 @@
           gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
           src.connect(filter); filter.connect(gain); gain.connect(masterGain); gain.connect(delayNode);
-          src.start(now); src.stop(now + 0.9);
+          // silent
         }
 
         function isPlaying() {
@@ -919,7 +919,7 @@
         if (!santaState.santaSpoke) {
           santaState.santaSpoke = true;
           santaState.speechTimer = 3.2;
-          audioEngine.speakSantaGreeting('Happy New Year!');
+          // sound disabled
         }
 
         if (santaState.phase !== 'ascend' && santaState.phase !== 'done') {
@@ -1396,6 +1396,16 @@
           elapsed += dt; sequenceTime += dt; treeAngle += dt * 0.42;
           revealProgress = Math.min(1, sequenceTime / 3.2);
           if (sequenceTime >= 3.6 && !grandSalvoTriggered) { grandSalvoTriggered = true; launchSalvo(3); }
+          if (sequenceTime >= 8.0 && santaState.phase === 'idle') {
+            santaState.songStarted = true;
+            santaState.phase = 'fly';
+            santaState.timer = 0;
+            santaState.dir = 1;
+            santaState.trail = [];
+          }
+          if (sequenceTime >= 16.0 && !santaState.songFinished) {
+            triggerSongEndFinale();
+          }
           fwTimer += dt;
           if (fwTimer >= 1.4) { fwTimer = 0; launchFirework(width * (0.14 + Math.random() * 0.72), height * (0.14 + Math.random() * 0.28)); }
           rockets = rockets.filter((r) => r.update(dt));
@@ -1434,14 +1444,7 @@
         });
       }
 
-      ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
-        window.addEventListener(ev, function unlockAudioOnce() {
-          audioEngine.start();
-          window.removeEventListener('pointerdown', unlockAudioOnce);
-          window.removeEventListener('keydown', unlockAudioOnce);
-          window.removeEventListener('touchstart', unlockAudioOnce);
-        }, { passive: true });
-      });
+// audio unlock disabled (silent mode)
 
       window.addEventListener('resize', resize);
       initTreePoints(); resize();
