@@ -345,7 +345,8 @@
         trail: [],
         songStarted: false,
         songFinished: false,
-        synthPlayTimer: 0
+        synthPlayTimer: 0,
+        bannerAlpha: 0
       };
 
       const cameraState = {
@@ -691,13 +692,13 @@
         }
         ctx.restore();
 
-        // 5 оленів у дві пари + вожак попереду (з глибиною та паралаксом)
+        // 5 оленів в один ряд за вожаком
         const deerFormation = [
-          { dx: 78, dy: 8, phase: t * 9.6 + 0.0, scale: 0.88, isLead: false, rot: -0.02 },
-          { dx: 88, dy: -12, phase: t * 9.6 + 0.9, scale: 0.94, isLead: false, rot: -0.04 },
-          { dx: 146, dy: 4, phase: t * 9.6 + 1.7, scale: 0.92, isLead: false, rot: -0.03 },
-          { dx: 158, dy: -18, phase: t * 9.6 + 2.5, scale: 0.98, isLead: false, rot: -0.05 },
-          { dx: 222, dy: -10, phase: t * 9.6 + 3.3, scale: 1.06, isLead: true, rot: -0.06 }
+          { dx: 76, dy: -2, phase: t * 9.6 + 0.0, scale: 0.94, isLead: false, rot: -0.03 },
+          { dx: 122, dy: -5, phase: t * 9.6 + 0.8, scale: 0.95, isLead: false, rot: -0.035 },
+          { dx: 168, dy: -8, phase: t * 9.6 + 1.6, scale: 0.96, isLead: false, rot: -0.04 },
+          { dx: 214, dy: -11, phase: t * 9.6 + 2.4, scale: 0.97, isLead: false, rot: -0.045 },
+          { dx: 262, dy: -14, phase: t * 9.6 + 3.2, scale: 1.05, isLead: true, rot: -0.05 }
         ];
 
         // Віжки від саней до упряжі
@@ -955,11 +956,31 @@
         cameraState.offsetY = 0;
         cameraState.zoom = 1;
 
+        if (santaState.songFinished) {
+          santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.45);
+        }
+
         if (santaState.phase === 'approach' || santaState.phase === 'follow' || santaState.phase === 'ascend') {
           const sx = santaState.x * width;
           const sy = santaState.y * height;
           santaState.trail.push({ x: sx, y: sy, time: t });
           if (santaState.trail.length > 36) santaState.trail.shift();
+
+          if (santaState.bannerAlpha > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = santaState.bannerAlpha;
+            ctx.translate(sx - 230, sy - 10);
+            ctx.rotate(santaState.rotation * 0.65);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const bannerSize = Math.max(22, Math.min(54, width * 0.042));
+            ctx.font = `700 ${bannerSize}px "Great Vibes", Georgia, cursive`;
+            ctx.shadowColor = 'rgba(253, 224, 71, 0.85)';
+            ctx.shadowBlur = 18;
+            ctx.fillStyle = '#fef08a';
+            ctx.fillText('Happy New Year 2027', 0, 0);
+            ctx.restore();
+          }
 
           ctx.save();
           ctx.translate(sx, sy);
