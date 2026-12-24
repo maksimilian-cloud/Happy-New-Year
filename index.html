@@ -368,14 +368,14 @@
       let grandSalvoTriggered = false, revealProgress = 0, skyFlashAlpha = 0;
       let skyFlashColor = [255, 220, 150], lastTimestamp = 0;
 
-      let stars = [], snowflakes = [], treePoints = [], goldDust = [], rockets = [], bursts = [];
+      let stars = [], snowflakes = [], treePoints = [], goldDust = [], bursts = [];
 
       const santaState = {
-        phase: 'idle', // 'idle' | 'fly' | 'depart' | 'ascend' | 'done'
+        phase: 'idle', // 'idle' | 'fly' | 'depart' | 'done'
         timer: 0,
         x: -0.22,
         prevX: -0.22,
-        y: 0.26,
+        y: 0.24,
         rotation: 0,
         depthScale: 1,
         depthAlpha: 1,
@@ -702,11 +702,11 @@
         ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < santaState.trail.length; i++) {
           const pt = santaState.trail[i];
-          const maxAge = pt.isDepart ? 2.6 : 1.55;
+          const maxAge = pt.isDepart ? 3.0 : 1.55;
           const age = (t - pt.time) / maxAge;
           if (age >= 0 && age < 1) {
-            const alpha = (1 - age) * (pt.isDepart ? 0.92 : 0.68);
-            const radius = (1 - age) * (pt.isDepart ? 7.6 : 4.8);
+            const alpha = (1 - age) * (pt.isDepart ? 0.92 : 0.65);
+            const radius = (1 - age) * (pt.isDepart ? 6.4 : 3.8);
             ctx.fillStyle = pt.isDepart
               ? `rgba(255, 236, 155, ${alpha.toFixed(3)})`
               : `rgba(255, 224, 130, ${alpha.toFixed(3)})`;
@@ -837,18 +837,29 @@
         ctx.lineWidth = 1.2;
         ctx.strokeRect(7.5, -31.2, 7, 7);
 
+        // Святий Миколай махає рукою
+        const waveAngle = -0.82 + Math.sin(t * 6.8) * 0.48;
+        ctx.save();
+        ctx.translate(18, -36);
+        ctx.rotate(waveAngle);
         ctx.strokeStyle = '#dc2626';
         ctx.lineWidth = 6.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(19, -35);
-        ctx.lineTo(31, -42);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(15, 0);
         ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(15, 0, 3.8, 0, Math.PI * 2);
+        ctx.fill();
 
         ctx.fillStyle = '#fef08a';
         ctx.beginPath();
-        ctx.arc(34, -44, 4.2, 0, Math.PI * 2);
+        ctx.arc(19.5, 0, 4.3, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
 
         ctx.fillStyle = '#fed7aa';
         ctx.beginPath();
@@ -982,17 +993,18 @@
           santaState.timer = 0;
         }
 
+        // Вища траєкторія, щоб Миколай не ховався за ялинкою
         const trajectories = [
           (p) => ({
             x: -0.24 + p * 1.48,
-            y: 0.30 + Math.sin(p * Math.PI * 2) * 0.045,
-            rot: Math.cos(p * Math.PI * 2) * 0.06,
+            y: 0.22 + Math.sin(p * Math.PI * 2) * 0.04,
+            rot: Math.cos(p * Math.PI * 2) * 0.055,
             dir: 1
           }),
           (p) => ({
             x: 1.24 - p * 1.48,
-            y: 0.24 + Math.sin(p * Math.PI * 2) * 0.05,
-            rot: -Math.cos(p * Math.PI * 2) * 0.06,
+            y: 0.17 + Math.sin(p * Math.PI * 2) * 0.042,
+            rot: -Math.cos(p * Math.PI * 2) * 0.055,
             dir: -1
           })
         ];
@@ -1026,18 +1038,21 @@
           });
           if (santaState.trail.length > 110) santaState.trail.shift();
         } else if (santaState.phase === 'depart') {
+          // Після 2 хв 56 сек летить у відкрите небо справа, вище ялинки
           santaState.timer += dt;
-          const departDuration = 5.6;
+          const departDuration = 8.5;
           const k = Math.min(1, santaState.timer / departDuration);
           const ease = k * k * (3 - 2 * k);
 
+          const targetX = 0.80;
+          const targetY = 0.14;
           santaState.prevX = santaState.x;
-          santaState.x += (0.56 - santaState.x) * (dt * 0.9);
-          santaState.y += (0.18 - santaState.y) * (dt * 0.75) - dt * 0.022;
-          santaState.rotation = -0.15 * ease;
-          santaState.dir = santaState.x <= 0.56 ? 1 : -1;
-          santaState.depthScale = Math.max(0.06, 1 - ease * 0.94);
-          santaState.depthAlpha = Math.max(0, 1 - ease);
+          santaState.x += (targetX - santaState.x) * (dt * 0.55);
+          santaState.y += (targetY - santaState.y) * (dt * 0.55);
+          santaState.rotation = -0.14 * ease;
+          santaState.dir = santaState.x <= targetX ? 1 : -1;
+          santaState.depthScale = Math.max(0.08, 1 - ease * 0.92);
+          santaState.depthAlpha = Math.max(0, 1 - Math.pow(k, 1.8));
 
           santaState.trail.push({
             x: santaState.x * width,
@@ -1045,9 +1060,9 @@
             time: t,
             isDepart: true
           });
-          if (santaState.trail.length > 150) santaState.trail.shift();
+          if (santaState.trail.length > 160) santaState.trail.shift();
 
-          if (k >= 0.85 && !santaState.departFlashFired) {
+          if (k >= 0.88 && !santaState.departFlashFired) {
             santaState.departFlashFired = true;
             spawnHorizonFlash(santaState.x * width, santaState.y * height);
           }
@@ -1072,22 +1087,23 @@
         const cx = width * 0.5;
         const baseY = height * 0.78;
         const treeH = Math.min(height * 0.54, width * 0.66);
-        const maxR = Math.min(width * 0.30, treeH * 0.55);
+        // Трохи тонкіша ялинка
+        const maxR = Math.min(width * 0.22, treeH * 0.41);
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const treeGlow = ctx.createRadialGradient(cx, baseY - treeH * 0.45, maxR * 0.08, cx, baseY - treeH * 0.45, treeH * 0.72);
-        treeGlow.addColorStop(0, 'rgba(255, 224, 130, 0.20)');
-        treeGlow.addColorStop(0.5, 'rgba(16, 185, 129, 0.12)');
+        const treeGlow = ctx.createRadialGradient(cx, baseY - treeH * 0.45, maxR * 0.08, cx, baseY - treeH * 0.45, treeH * 0.68);
+        treeGlow.addColorStop(0, 'rgba(255, 224, 130, 0.18)');
+        treeGlow.addColorStop(0.5, 'rgba(16, 185, 129, 0.11)');
         treeGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = treeGlow;
         ctx.beginPath();
-        ctx.arc(cx, baseY - treeH * 0.45, treeH * 0.72, 0, Math.PI * 2);
+        ctx.arc(cx, baseY - treeH * 0.45, treeH * 0.68, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        const trunkW = Math.max(14, maxR * 0.17);
-        const trunkH = Math.max(26, treeH * 0.095);
+        const trunkW = Math.max(12, maxR * 0.18);
+        const trunkH = Math.max(24, treeH * 0.095);
         ctx.fillStyle = '#3b2314';
         ctx.fillRect(cx - trunkW * 0.5, baseY - trunkH * 0.2, trunkW, trunkH);
 
@@ -1112,23 +1128,23 @@
             const rCol = Math.floor(14 + pt.shade * 16);
             ctx.fillStyle = `rgb(${rCol}, ${Math.max(46, g)}, 64)`;
             ctx.beginPath();
-            ctx.arc(x, y, pt.size * depthScale * 0.74, 0, Math.PI * 2);
+            ctx.arc(x, y, pt.size * depthScale * 0.72, 0, Math.PI * 2);
             ctx.fill();
           } else if (pt.kind === 'garland') {
             const pulse = 0.7 + 0.3 * Math.sin(t * 3.4 + pt.phase);
             ctx.fillStyle = `rgba(255, 228, 138, ${(0.58 * pulse).toFixed(3)})`;
             ctx.beginPath();
-            ctx.arc(x, y, pt.size * depthScale * 0.72, 0, Math.PI * 2);
+            ctx.arc(x, y, pt.size * depthScale * 0.70, 0, Math.PI * 2);
             ctx.fill();
           } else if (pt.kind === 'bulb') {
             const [r, g, b] = pt.color;
             const pulse = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * pt.speed + pt.phase));
             ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${pulse.toFixed(3)})`;
             ctx.beginPath();
-            ctx.arc(x, y, pt.size * depthScale * 0.78, 0, Math.PI * 2);
+            ctx.arc(x, y, pt.size * depthScale * 0.76, 0, Math.PI * 2);
             ctx.fill();
           } else if (pt.kind === 'ornament') {
-            const rad = pt.size * depthScale * 0.82;
+            const rad = pt.size * depthScale * 0.78;
             const grad = ctx.createRadialGradient(x - rad * 0.3, y - rad * 0.3, rad * 0.1, x, y, rad);
             grad.addColorStop(0, pt.style.light);
             grad.addColorStop(0.45, pt.style.main);
@@ -1142,7 +1158,7 @@
 
         // Трохи менша зірка на верхівці
         const starY = baseY - treeH - 6;
-        const outerR = Math.max(12, maxR * 0.15);
+        const outerR = Math.max(12, maxR * 0.19);
         const innerR = outerR * 0.44;
         ctx.save();
         ctx.translate(cx, starY);
@@ -1275,12 +1291,15 @@
         drawTreeAndStar(elapsed);
 
         updateSantaState(dt, elapsed);
+
+        // Малюємо слід і Святого Миколая поверх ялинки, щоб його завжди було видно
         drawSantaTrail(elapsed);
 
         if (santaState.phase === 'fly' || santaState.phase === 'depart') {
           ctx.save();
           ctx.globalAlpha = santaState.depthAlpha;
-          const baseScale = Math.min(width, height) / 920;
+          // Трохи менший масштаб, щоб було відчуття, що він далеко
+          const baseScale = Math.min(width, height) / 1280;
           drawSantaSleigh(
             santaState.x * width,
             santaState.y * height,
