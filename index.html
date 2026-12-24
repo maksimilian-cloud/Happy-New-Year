@@ -34,8 +34,6 @@
       touch-action: manipulation;
     }
 
-    .music-drawer.is-open { display: flex; }
-
     .music-float-btn {
       position: fixed;
       top: 16px;
@@ -73,27 +71,8 @@
 </head>
 <body>
   <canvas id="scene"></canvas>
+
   <button id="music-btn" class="music-float-btn" type="button" aria-label="Увімкнути або вимкнути музику">♪ Музика</button>
-    <div class="music-drawer-row">
-      <select id="music-mode-select" aria-label="Режим музики">
-        <option value="synth">Синтезатор</option>
-        <option value="custom">Свій трек (файл / URL)</option>
-      </select>
-      <label class="music-float-btn" style="padding:7px 11px;border-radius:10px;font-size:12px;">
-        Файл
-        <input id="music-file-input" type="file" accept="audio/*" style="display:none" />
-      </label>
-    </div>
-    <div class="music-drawer-row">
-      <input id="music-url-input" type="url" placeholder="Вставте посилання на .mp3 / .ogg / .wav" />
-      <button id="music-url-apply" type="button">Задати</button>
-    </div>
-    <div class="music-drawer-row">
-      <span style="color:#cbd5e1;">Гучність</span>
-      <input id="music-volume-input" type="range" min="0" max="1" step="0.01" value="0.65" style="flex:1;" />
-      <button id="music-reset-btn" type="button">Скинути</button>
-    </div>
-  </div>
 
   <audio id="custom-audio" preload="metadata" crossorigin="anonymous"></audio>
 
@@ -306,7 +285,7 @@
           gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
           src.connect(filter); filter.connect(gain); gain.connect(masterGain); gain.connect(delayNode);
-          // silent
+          src.start(now); src.stop(now + 0.9);
         }
 
         function isPlaying() {
@@ -340,85 +319,15 @@
           }
         });
 
-        function speakSantaGreeting(text) {
-          if (!('speechSynthesis' in window)) return;
-          try {
-            window.speechSynthesis.cancel();
-            const utter = new SpeechSynthesisUtterance(text);
-            utter.lang = 'en-US';
-            utter.rate = 0.94;
-            utter.pitch = 0.85;
-            utter.volume = Math.min(1, Math.max(0.2, volume));
-            const voices = window.speechSynthesis.getVoices() || [];
-            const enVoice = voices.find(v => /en/i.test(v.lang));
-            if (enVoice) utter.voice = enVoice;
-            window.speechSynthesis.speak(utter);
-          } catch (_) {}
-        }
-
-        function setVolume(val) {
-          volume = Math.max(0, Math.min(1, parseFloat(val) || 0));
-          customAudio.volume = volume;
-          if (audioCtx && masterGain && isEnabled && mode === 'synth') {
-            masterGain.gain.setTargetAtTime(Math.max(0.0001, volume), audioCtx.currentTime, 0.05);
+        customAudio.addEventListener('error', () => {
+          if (mode === 'custom' && isEnabled) {
+            mode = 'synth';
+            start();
           }
-        }
-
-        function setMode(nextMode) {
-          mode = nextMode === 'custom' ? 'custom' : 'synth';
-          
-          if (mode === 'synth') {
-            trackInfo.textContent = 'Джерело: вбудований синтезатор';
-            if (isEnabled) start();
-          } else {
-            const src = customAudio.currentSrc || customAudio.src || DEFAULT_CUSTOM_AUDIO_URL;
-            if (src) {
-              customAudio.src = src;
-              trackInfo.textContent = 'Трек: ' + decodeURIComponent(src.split('/').pop() || src);
-              if (isEnabled) start();
-            } else {
-              trackInfo.textContent = 'Оберіть файл або вставте URL треку';
-            }
-          }
-        }
-
-        function setCustomUrl(url) {
-          const trimmed = (url || '').trim();
-          if (!trimmed) return;
-          try { localStorage.setItem(STORAGE_KEY, trimmed); } catch (_) {}
-          customAudio.src = trimmed;
-          mode = 'custom';
-          if (musicModeSelect) musicModeSelect.value = 'custom';
-          trackInfo.textContent = 'Трек: ' + trimmed;
-          start();
-        }
-
-        function setCustomFile(file) {
-          if (!file) return;
-          const blobUrl = URL.createObjectURL(file);
-          customAudio.src = blobUrl;
-          mode = 'custom';
-          if (musicModeSelect) musicModeSelect.value = 'custom';
-          trackInfo.textContent = 'Файл: ' + file.name;
-          start();
-        }
-
-        function resetToDefault() {
-          try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-          customAudio.pause();
-          customAudio.removeAttribute('src');
-          
-          setMode('synth');
-        }
-
-        if (mode === 'custom' && customAudio.src) {
-          trackInfo.textContent = 'Трек: ' + decodeURIComponent(customAudio.src.split('/').pop() || customAudio.src);
-          if (musicModeSelect) musicModeSelect.value = 'custom';
-        }
+        });
 
         return {
-          start, stop, toggle, playFireworkPop, isPlaying, speakSantaGreeting,
-          setVolume, setMode, setCustomUrl, setCustomFile, resetToDefault,
+          start, stop, toggle, playFireworkPop, isPlaying,
           getMode: () => mode,
           onSongEnded: (cb) => { onSongEndedCallback = cb; }
         };
@@ -447,17 +356,8 @@
         bannerAlpha: 0,
         bannerPinned: false,
         bannerDrawProgress: 0,
-        santaSpoke: false,
-        speechTimer: 0,
-        finalBannerVisible: false,
         trajectoryIndex: 0,
         dir: 1
-      };
-
-      const cameraState = {
-        offsetX: 0,
-        offsetY: 0,
-        zoom: 1
       };
 
       const FW_PALETTES = [
@@ -637,7 +537,6 @@
         const lift = Math.cos(phase) * 2.4;
         ctx.translate(0, lift);
 
-        // Тінь/світіння навколо оленя
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         const halo = ctx.createRadialGradient(4, -2, 2, 4, -2, isLead ? 30 : 22);
@@ -649,7 +548,6 @@
         ctx.fill();
         ctx.restore();
 
-        // Задні ноги
         ctx.strokeStyle = '#4a2c16';
         ctx.lineWidth = 3.0;
         ctx.lineCap = 'round';
@@ -660,13 +558,11 @@
         ctx.lineTo(-6 + stride * 0.65, 18 - Math.max(0, -stride * 0.35));
         ctx.stroke();
 
-        // Хвіст
         ctx.fillStyle = '#fef3c7';
         ctx.beginPath();
         ctx.ellipse(-18, -3, 4.2, 2.3, -0.35, 0, Math.PI * 2);
         ctx.fill();
 
-        // Тулуб з градієнтом
         const bodyGrad = ctx.createLinearGradient(0, -12, 0, 10);
         bodyGrad.addColorStop(0, '#a46b3b');
         bodyGrad.addColorStop(0.65, '#7c4a21');
@@ -676,13 +572,11 @@
         ctx.ellipse(0, 0, 17.5, 8.8, -0.05, 0, Math.PI * 2);
         ctx.fill();
 
-        // Світле пузо
         ctx.fillStyle = 'rgba(245, 222, 190, 0.32)';
         ctx.beginPath();
         ctx.ellipse(2, 5.2, 11, 3.4, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Передні ноги
         ctx.strokeStyle = '#6b3e1b';
         ctx.lineWidth = 3.1;
         ctx.beginPath();
@@ -692,14 +586,12 @@
         ctx.lineTo(19 - stride * 0.72, 17 - Math.max(0, stride * 0.4));
         ctx.stroke();
 
-        // Копита (золотисті для лідера)
         ctx.fillStyle = isLead ? '#fbbf24' : '#29180c';
         ctx.beginPath();
         ctx.arc(16 + stride * 0.72, 18 - Math.max(0, -stride * 0.4), 1.9, 0, Math.PI * 2);
         ctx.arc(19 - stride * 0.72, 18 - Math.max(0, stride * 0.4), 1.9, 0, Math.PI * 2);
         ctx.fill();
 
-        // Шия та голова
         ctx.fillStyle = '#8d5527';
         ctx.beginPath();
         ctx.moveTo(10, -5);
@@ -714,7 +606,6 @@
         ctx.ellipse(25, -11, 8.2, 5.6, 0.24, 0, Math.PI * 2);
         ctx.fill();
 
-        // Око
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
         ctx.arc(27, -13, 1.5, 0, Math.PI * 2);
@@ -724,7 +615,6 @@
         ctx.arc(27.4, -13.4, 0.6, 0, Math.PI * 2);
         ctx.fill();
 
-        // Червоний ніс Рудольфа для лідера
         if (isLead) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
@@ -744,7 +634,6 @@
         ctx.arc(33.2, -10, isLead ? 3.2 : 2.1, 0, Math.PI * 2);
         ctx.fill();
 
-        // Гіллясті роги
         ctx.strokeStyle = '#e5c69a';
         ctx.lineWidth = 2.1;
         ctx.beginPath();
@@ -758,7 +647,6 @@
         ctx.lineTo(28, -31);
         ctx.stroke();
 
-        // Золота упряж та дзвіночок
         ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 1.7;
         ctx.beginPath();
@@ -781,7 +669,6 @@
         ctx.translate(x, y);
         ctx.scale(scale, scale);
 
-        // Магічний золотистий слід позаду саней та оленів
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < santaState.trail.length; i++) {
@@ -797,7 +684,6 @@
         }
         ctx.restore();
 
-        // 5 оленів в один ряд за вожаком
         const deerFormation = [
           { dx: 76, dy: -2, phase: t * 9.6 + 0.0, scale: 0.94, isLead: false, rot: -0.03 },
           { dx: 122, dy: -5, phase: t * 9.6 + 0.8, scale: 0.95, isLead: false, rot: -0.035 },
@@ -806,7 +692,6 @@
           { dx: 262, dy: -14, phase: t * 9.6 + 3.2, scale: 1.05, isLead: true, rot: -0.05 }
         ];
 
-        // Віжки від саней до упряжі
         ctx.strokeStyle = 'rgba(255, 226, 145, 0.78)';
         ctx.lineWidth = 1.35;
         ctx.beginPath();
@@ -820,7 +705,6 @@
           drawSingleReindeer(d.dx, d.dy, d.rot, d.phase, d.isLead, d.scale);
         }
 
-        // Тінь/світіння під саньми
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         const sleighGlow = ctx.createRadialGradient(-4, 0, 8, -4, 0, 74);
@@ -832,7 +716,6 @@
         ctx.fill();
         ctx.restore();
 
-        // Полози саней (золотисті, вигнуті)
         ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 3.2;
         ctx.lineCap = 'round';
@@ -844,7 +727,6 @@
         ctx.quadraticCurveTo(-55, 16, -56, 8);
         ctx.stroke();
 
-        // Стійки полозів
         ctx.strokeStyle = '#eab308';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
@@ -852,7 +734,6 @@
         ctx.moveTo(18, 8); ctx.lineTo(18, 17);
         ctx.stroke();
 
-        // Корпус саней
         const sleighGrad = ctx.createLinearGradient(-40, -24, 38, 12);
         sleighGrad.addColorStop(0, '#7f1d1d');
         sleighGrad.addColorStop(0.55, '#dc2626');
@@ -867,7 +748,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Золота окантовка та орнамент саней
         ctx.strokeStyle = '#fde047';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
@@ -880,7 +760,6 @@
         ctx.ellipse(-6, -2, 16, 4.5, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Мішки з подарунками
         const sacks = [
           { x: -29, y: -22, r: 15, col: '#b45309', rib: '#fde047' },
           { x: -14, y: -25, r: 13, col: '#1d4ed8', rib: '#fef08a' },
@@ -899,20 +778,17 @@
           ctx.stroke();
         }
 
-        // Святий Миколай (деталізований силует, кожух, хутро, борода, шапка, ліхтар)
         ctx.fillStyle = '#dc2626';
         ctx.beginPath();
         ctx.roundRect(-2, -43, 25, 29, 9);
         ctx.fill();
 
-        // Хутровий комір і низ кожуха
         ctx.fillStyle = '#f8fafc';
         ctx.beginPath();
         ctx.roundRect(-3, -21, 27, 6, 3);
         ctx.roundRect(1, -44, 19, 6, 3);
         ctx.fill();
 
-        // Пояс із золотою пряжкою
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(-1, -30, 23, 4.5);
         ctx.fillStyle = '#facc15';
@@ -920,7 +796,6 @@
         ctx.lineWidth = 1.2;
         ctx.strokeRect(7.5, -31.2, 7, 7);
 
-        // Рука та чарівний ліхтар
         ctx.strokeStyle = '#dc2626';
         ctx.lineWidth = 6.5;
         ctx.lineCap = 'round';
@@ -934,13 +809,11 @@
         ctx.arc(34, -44, 4.2, 0, Math.PI * 2);
         ctx.fill();
 
-        // Обличчя
         ctx.fillStyle = '#fed7aa';
         ctx.beginPath();
         ctx.arc(11, -50, 7.6, 0, Math.PI * 2);
         ctx.fill();
 
-        // Пишна біла борода та вуса
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.arc(13, -46.5, 6.8, 0, Math.PI * 2);
@@ -948,7 +821,6 @@
         ctx.arc(16, -48.5, 4.2, 0, Math.PI * 2);
         ctx.fill();
 
-        // Щоки та око
         ctx.fillStyle = 'rgba(244, 114, 182, 0.45)';
         ctx.beginPath();
         ctx.arc(13.5, -51, 2.2, 0, Math.PI * 2);
@@ -959,7 +831,6 @@
         ctx.arc(14.5, -53, 1.4, 0, Math.PI * 2);
         ctx.fill();
 
-        // Шапка Святого Миколая
         ctx.fillStyle = '#dc2626';
         ctx.beginPath();
         ctx.moveTo(2, -55);
@@ -973,7 +844,6 @@
         ctx.roundRect(1.5, -58, 19.5, 5.5, 2.5);
         ctx.fill();
 
-        // Помпон
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.arc(-9.5, -67.5, 4.4, 0, Math.PI * 2);
@@ -982,43 +852,28 @@
         ctx.restore();
       }
 
-
-
-      function triggerSongEndFinale() {
+      function triggerBannerFinale() {
         santaState.songFinished = true;
-        santaState.finalBannerVisible = false;
-        santaState.bannerPinned = false;
-        santaState.bannerAlpha = 0;
-
-        if (santaState.phase === 'idle' || santaState.phase === 'delay') {
-          santaState.phase = 'fly';
-          santaState.x = 0.36;
-          santaState.y = 0.24;
-          santaState.dir = 1;
-          santaState.rotation = -0.05;
-        }
-
-        if (!santaState.santaSpoke) {
-          santaState.santaSpoke = true;
-          santaState.speechTimer = 3.2;
-          // sound disabled
-        }
-
+        santaState.bannerPinned = true;
         if (santaState.phase !== 'ascend' && santaState.phase !== 'done') {
-          santaState.phase = 'ascend';
+          santaState.phase = 'write_banner';
           santaState.timer = 0;
+          santaState.bannerDrawProgress = 0;
+          santaState.dir = 1;
+          santaState.x = 0.12;
+          santaState.y = 0.18;
         }
       }
 
       audioEngine.onSongEnded(() => {
-        triggerSongEndFinale();
+        triggerBannerFinale();
       });
 
       function getTitleMetrics() {
         const mainSize = width < 640
-          ? Math.max(34, Math.min(68, width * 0.13))
-          : Math.max(38, Math.min(104, width * 0.088));
-        const titleY = height > width * 1.15 ? height * 0.145 : height * 0.115;
+          ? Math.max(40, Math.min(76, width * 0.145))
+          : Math.max(48, Math.min(118, width * 0.098));
+        const titleY = height > width * 1.15 ? height * 0.145 : height * 0.118;
         return { mainSize, titleX: width * 0.5, titleY };
       }
 
@@ -1031,7 +886,7 @@
           if (mode === 'synth') {
             santaState.synthPlayTimer += dt;
             if (santaState.synthPlayTimer >= 26 && !santaState.songFinished) {
-              triggerSongEndFinale();
+              triggerBannerFinale();
             }
           }
         }
@@ -1083,9 +938,9 @@
           }
         } else if (santaState.phase === 'write_banner') {
           santaState.timer += dt;
-          const writeDuration = 4.2;
+          const writeDuration = 3.8;
           santaState.bannerDrawProgress = Math.min(1, santaState.timer / writeDuration);
-          santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 1.4);
+          santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.75);
 
           const { mainSize, titleX, titleY } = getTitleMetrics();
           const textWidth = Math.min(width * 0.84, mainSize * 4.6);
@@ -1099,42 +954,27 @@
           santaState.rotation = Math.cos(santaState.bannerDrawProgress * Math.PI * 6) * 0.06;
 
           if (santaState.bannerDrawProgress >= 1) {
-            santaState.phase = 'fly';
+            santaState.phase = 'ascend';
             santaState.timer = 0;
             santaState.trail = [];
           }
         } else if (santaState.phase === 'ascend') {
           santaState.timer += dt;
-          // Спочатку 1.2 сек Миколай тримається в кадрі та каже привітання, потім стрімко злітає в небо
-          if (santaState.timer < 1.2) {
-            santaState.x += santaState.dir * 0.05 * dt;
-            santaState.y -= 0.02 * dt;
-            santaState.rotation = -0.08 * santaState.dir;
-          } else {
-            const flyT = santaState.timer - 1.2;
-            santaState.x += santaState.dir * (0.24 + flyT * 0.08) * dt;
-            santaState.y -= (0.24 + flyT * 0.16) * dt;
-            santaState.rotation = santaState.dir * (-0.34 - Math.min(0.28, flyT * 0.1));
-          }
-          if (santaState.y < -0.28 || santaState.x > 1.38 || santaState.x < -0.38) {
+          santaState.x += santaState.dir * 0.24 * dt;
+          santaState.y -= 0.22 * dt;
+          santaState.rotation = santaState.dir * -0.35;
+          santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.85);
+          if (santaState.y < -0.26 || santaState.x > 1.35 || santaState.x < -0.35) {
             santaState.phase = 'done';
             santaState.bannerPinned = true;
-            santaState.finalBannerVisible = true;
-            santaState.bannerAlpha = 0.01;
             santaState.trail = [];
           }
         } else if (santaState.phase === 'done') {
-          if (santaState.bannerPinned && santaState.bannerAlpha < 1) {
+          santaState.bannerPinned = true;
+          if (santaState.bannerAlpha < 1) {
             santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.85);
           }
         }
-
-        if (santaState.speechTimer > 0) {
-          santaState.speechTimer = Math.max(0, santaState.speechTimer - dt);
-        }
-        cameraState.offsetX = 0;
-        cameraState.offsetY = 0;
-        cameraState.zoom = 1;
       }
 
       function drawSantaLayer() {
@@ -1154,81 +994,7 @@
         const sleighScale = Math.max(0.45, Math.min(width, height) / 1020) * mobileZoom;
         drawSantaSleigh(0, 0, sleighScale, elapsed);
         ctx.restore();
-
-        if (santaState.speechTimer > 0) {
-          const alpha = Math.min(1, santaState.speechTimer / 0.8);
-          ctx.save();
-          ctx.globalAlpha = alpha;
-          const bx = sx + santaState.dir * 25 * sleighScale;
-          const by = sy - 92 * sleighScale;
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
-          ctx.strokeStyle = 'rgba(253, 224, 71, 0.9)';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(bx - 88, by - 22, 176, 42, 16);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = '#fde68a';
-          ctx.font = '600 18px "Cinzel", Georgia, serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('Happy New Year!', bx, by - 1);
-          ctx.restore();
-        }
       }
-
-      function drawBannerProgressOverlay() {
-        if (!santaState.finalBannerVisible || santaState.bannerPinned) return;
-        const active = santaState.phase === 'fly' || santaState.phase === 'write_banner' || santaState.phase === 'ascend';
-        if (!active) return;
-
-        const { mainSize } = getTitleMetrics();
-        const bannerSize = Math.max(24, mainSize * 0.56);
-        const mobileZoom = width < 640 ? 0.72 : 1.0;
-        const sleighScale = Math.max(0.45, Math.min(width, height) / 1020) * mobileZoom;
-
-        const sx = santaState.x * width;
-        const sy = santaState.y * height;
-
-        // Позиція надпису позаду саней по напрямку руху
-        const trailDist = (135 + bannerSize * 1.45) * sleighScale;
-        const cosR = Math.cos(santaState.rotation);
-        const sinR = Math.sin(santaState.rotation);
-        const bx = sx - santaState.dir * cosR * trailDist;
-        const by = sy - sinR * trailDist + Math.sin(elapsed * 4.5) * 5;
-
-        // Тонка золота стрічка/шлейф між саньми і надписом
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([5, 5]);
-        ctx.beginPath();
-        ctx.moveTo(sx - santaState.dir * 45 * sleighScale, sy + 6);
-        ctx.quadraticCurveTo(
-          (sx + bx) * 0.5,
-          (sy + by) * 0.5 + 10,
-          bx + santaState.dir * bannerSize * 1.5,
-          by
-        );
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.translate(bx, by);
-        ctx.rotate(santaState.rotation * 0.85);
-        ctx.globalAlpha = 0.94;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = `400 ${bannerSize}px "Great Vibes", Georgia, cursive`;
-        ctx.shadowColor = 'rgba(253, 224, 71, 0.9)';
-        ctx.shadowBlur = 16;
-        ctx.fillStyle = '#fde68a';
-        ctx.fillText('Happy New Year', 0, 0);
-        ctx.restore();
-      }
-
-
 
       class FireworkRocket {
         constructor(startX, startY, targetX, targetY, palette, pattern) {
@@ -1358,7 +1124,6 @@
         }
         projected.sort((a, b) => a.z - b.z);
 
-        // Тепле світіння навколо ялинки
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         const treeAura = ctx.createRadialGradient(cx, topY + treeHeight * 0.55, 12, cx, topY + treeHeight * 0.55, treeHeight * 0.62);
@@ -1371,7 +1136,6 @@
         ctx.fill();
         ctx.restore();
 
-        // Стовбур ялинки
         const trunkW = Math.max(18, maxRadius * 0.22);
         const trunkH = Math.max(24, treeHeight * 0.11);
         const trunkGrad = ctx.createLinearGradient(cx - trunkW * 0.5, baseY - trunkH, cx + trunkW * 0.5, baseY);
@@ -1445,18 +1209,65 @@
       }
 
       function drawTitleOverlay() {
-        if (!santaState.bannerPinned || santaState.bannerAlpha <= 0.01) return;
+        const isWriting = santaState.phase === 'write_banner';
+        const alpha = santaState.bannerPinned
+          ? Math.min(1, Math.max(santaState.bannerAlpha, isWriting ? 0.35 : 0))
+          : 0;
+        if (alpha <= 0.01) return;
+
         const { mainSize, titleX, titleY } = getTitleMetrics();
-        const alpha = santaState.bannerAlpha;
+        const shimmer = 0.86 + 0.14 * Math.sin(elapsed * 2.6);
+        const yPos = titleY - (1 - alpha) * 16 + Math.sin(elapsed * 1.4) * 3;
+        const text = 'Happy New Year';
+
         ctx.save();
-        ctx.globalAlpha = alpha;
+        ctx.font = `400 ${mainSize}px "Great Vibes", "Brush Script MT", Georgia, cursive`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = `400 ${mainSize}px "Great Vibes", Georgia, cursive`;
-        ctx.shadowColor = 'rgba(253, 224, 71, 0.9)';
-        ctx.shadowBlur = 20;
-        ctx.fillStyle = '#fde68a';
-        ctx.fillText('Happy New Year', titleX, titleY - (1 - alpha) * 14);
+
+        // Маскування під час "написання" саньми зліва направо
+        if (isWriting) {
+          const metrics = ctx.measureText(text);
+          const spanW = Math.max(mainSize * 3.8, metrics.width + mainSize * 0.7);
+          const clipW = spanW * Math.max(0.06, santaState.bannerDrawProgress);
+          ctx.beginPath();
+          ctx.rect(titleX - spanW * 0.5, yPos - mainSize * 0.9, clipW, mainSize * 1.8);
+          ctx.clip();
+        }
+
+        // М'яке золоте сяйво позаду тексту
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha;
+        const glowGrad = ctx.createRadialGradient(titleX, yPos, 8, titleX, yPos, mainSize * 2.9);
+        glowGrad.addColorStop(0, `rgba(253, 224, 71, ${(0.34 * shimmer).toFixed(3)})`);
+        glowGrad.addColorStop(0.55, `rgba(251, 191, 36, ${(0.12 * shimmer).toFixed(3)})`);
+        glowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glowGrad;
+        ctx.beginPath();
+        ctx.arc(titleX, yPos, mainSize * 2.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Градієнт каліграфічного тексту
+        const textGrad = ctx.createLinearGradient(
+          titleX - mainSize * 2.4, yPos - mainSize * 0.45,
+          titleX + mainSize * 2.4, yPos + mainSize * 0.45
+        );
+        textGrad.addColorStop(0, '#fef08a');
+        textGrad.addColorStop(0.45, '#fde047');
+        textGrad.addColorStop(0.75, '#fffbeb');
+        textGrad.addColorStop(1, '#f59e0b');
+
+        ctx.globalAlpha = alpha;
+        ctx.shadowColor = 'rgba(253, 224, 71, 0.95)';
+        ctx.shadowBlur = 28 * shimmer;
+        ctx.lineWidth = Math.max(1.4, mainSize * 0.026);
+        ctx.strokeStyle = 'rgba(120, 53, 15, 0.5)';
+        ctx.strokeText(text, titleX, yPos);
+        ctx.fillStyle = textGrad;
+        ctx.fillText(text, titleX, yPos);
+
         ctx.restore();
       }
 
@@ -1485,8 +1296,8 @@
             santaState.dir = 1;
             santaState.trail = [];
           }
-          if (sequenceTime >= 16.0 && !santaState.songFinished) {
-            triggerSongEndFinale();
+          if (sequenceTime >= 18.0 && !santaState.songFinished) {
+            triggerBannerFinale();
           }
           fwTimer += dt;
           if (fwTimer >= 1.4) { fwTimer = 0; launchFirework(width * (0.14 + Math.random() * 0.72), height * (0.14 + Math.random() * 0.28)); }
@@ -1495,7 +1306,6 @@
         }
 
         ctx.save();
-
         ctx.drawImage(bgCanvas, 0, 0, width, height);
         drawStars(elapsed);
         drawAurora(elapsed);
@@ -1509,7 +1319,8 @@
         updateAndDrawGoldDust(dt, elapsed);
         updateAndDrawSnow(dt, elapsed);
         ctx.restore();
-                drawTitleOverlay();
+
+        drawTitleOverlay();
 
         requestAnimationFrame(renderFrame);
       }
@@ -1525,8 +1336,6 @@
           audioEngine.toggle();
         });
       }
-
-// audio unlock disabled (silent mode)
 
       window.addEventListener('resize', resize);
       initTreePoints(); resize();
