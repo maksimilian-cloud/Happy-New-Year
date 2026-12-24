@@ -1133,7 +1133,8 @@
 
       function drawTreeAndStar(t) {
         const cx = width * 0.5;
-        const baseY = height * 0.81;
+        // Опущена основа, щоб ялинка і подарунки стояли прямо на снігу
+        const baseY = isMobilePortrait() ? height * 0.875 : height * 0.835;
         const treeH = Math.min(height * 0.52, width * 0.86);
         const maxR = isMobilePortrait()
           ? Math.min(width * 0.39, treeH * 0.58)
@@ -1385,7 +1386,8 @@
         updateSantaState(dt, elapsed);
 
         const zoom = getCameraZoom();
-        const pivotY = isMobilePortrait() ? height * 0.58 : height * 0.54;
+        // Точка масштабування нижче, щоб ялинка залишалась прив'язаною до землі
+        const pivotY = isMobilePortrait() ? height * 0.85 : height * 0.81;
         ctx.save();
         ctx.translate(width * 0.5, pivotY);
         ctx.scale(zoom, zoom);
