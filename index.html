@@ -95,7 +95,7 @@
 <body>
   <canvas id="scene"></canvas>
 
-  <div id="timecode-badge" class="timecode-badge" title="Натисніть або натисніть T, щоб сховати/показати">00:00 / 02:56 • idle</div>
+  <div id="timecode-badge" class="timecode-badge" title="Натисніть або натисніть T, щоб сховати/показати">00:00 / 02:55 • idle</div>
   <button id="music-btn" class="music-float-btn" type="button" aria-label="Увімкнути або вимкнути музику">♪ Музика</button>
 
   <audio id="custom-audio" preload="metadata" crossorigin="anonymous"></audio>
@@ -106,7 +106,7 @@
 
       const DEFAULT_CUSTOM_AUDIO_URL = './Різдвяна пісня.mp3';
       const SANTA_LAUNCH_SEC = 37;
-      const SANTA_DEPART_SEC = 2 * 60 + 56; // 176 сек
+      const SANTA_DEPART_SEC = 2 * 60 + 55; // 175 сек
 
       const canvas = document.getElementById('scene');
       const ctx = canvas.getContext('2d');
@@ -422,36 +422,129 @@
         };
       }
 
+      // Фон: зимове село з будиночками, теплими вікнами та ліхтарями
       function buildBackground() {
         bgCanvas.width = Math.max(1, Math.floor(width * dpr));
         bgCanvas.height = Math.max(1, Math.floor(height * dpr));
         bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         const sky = bgCtx.createLinearGradient(0, 0, 0, height);
-        sky.addColorStop(0, '#02040c'); sky.addColorStop(0.38, '#07122b');
-        sky.addColorStop(0.68, '#102247'); sky.addColorStop(0.84, '#1b2f52'); sky.addColorStop(1, '#0f1b33');
-        bgCtx.fillStyle = sky; bgCtx.fillRect(0, 0, width, height);
+        sky.addColorStop(0, '#02040c');
+        sky.addColorStop(0.38, '#07122b');
+        sky.addColorStop(0.68, '#102247');
+        sky.addColorStop(0.84, '#1b2f52');
+        sky.addColorStop(1, '#0f1b33');
+        bgCtx.fillStyle = sky;
+        bgCtx.fillRect(0, 0, width, height);
 
-        const horizonY = height > width * 1.15 ? height * 0.80 : height * 0.78, rng = createRNG(42);
-        bgCtx.fillStyle = '#0c1830'; bgCtx.beginPath(); bgCtx.moveTo(0, horizonY);
+        const horizonY = height > width * 1.15 ? height * 0.80 : height * 0.78;
+        const rng = createRNG(42);
+
+        // Дальні пагорби села
+        bgCtx.fillStyle = '#0c1830';
+        bgCtx.beginPath();
+        bgCtx.moveTo(0, horizonY);
         const peaks = 7;
         for (let i = 0; i <= peaks; i++) {
           const px = (width / peaks) * i;
-          const py = horizonY - (45 + rng() * 115) * (height / 720);
+          const py = horizonY - (36 + rng() * 68) * (height / 720);
           const midX = px + (width / peaks) * 0.5;
-          const midY = horizonY - (20 + rng() * 45) * (height / 720);
+          const midY = horizonY - (18 + rng() * 32) * (height / 720);
           bgCtx.lineTo(px, py);
           if (i < peaks) bgCtx.lineTo(midX, midY);
         }
-        bgCtx.lineTo(width, horizonY); bgCtx.closePath(); bgCtx.fill();
+        bgCtx.lineTo(width, horizonY);
+        bgCtx.closePath();
+        bgCtx.fill();
 
+        // Сільські будиночки вздовж горизонту
+        const houses = [
+          { x: 0.05, w: 0.08, h: 0.09, win: 2 },
+          { x: 0.14, w: 0.065, h: 0.075, win: 1 },
+          { x: 0.21, w: 0.09, h: 0.10, win: 3 },
+          { x: 0.71, w: 0.085, h: 0.095, win: 2 },
+          { x: 0.80, w: 0.07, h: 0.08, win: 2 },
+          { x: 0.88, w: 0.095, h: 0.105, win: 3 }
+        ];
+
+        for (const h of houses) {
+          const hx = h.x * width;
+          const hw = h.w * width;
+          const hh = h.h * height;
+          const hy = horizonY - hh + 6;
+
+          // Стіни
+          bgCtx.fillStyle = '#182844';
+          bgCtx.fillRect(hx, hy, hw, hh);
+
+          // Дах
+          bgCtx.fillStyle = '#0d172a';
+          bgCtx.beginPath();
+          bgCtx.moveTo(hx - hw * 0.08, hy);
+          bgCtx.lineTo(hx + hw * 0.5, hy - hh * 0.55);
+          bgCtx.lineTo(hx + hw * 1.08, hy);
+          bgCtx.closePath();
+          bgCtx.fill();
+
+          // Сніг на даху
+          bgCtx.strokeStyle = '#dcebfa';
+          bgCtx.lineWidth = 3;
+          bgCtx.beginPath();
+          bgCtx.moveTo(hx - hw * 0.05, hy - 1);
+          bgCtx.lineTo(hx + hw * 0.5, hy - hh * 0.52);
+          bgCtx.lineTo(hx + hw * 1.05, hy - 1);
+          bgCtx.stroke();
+
+          // Теплі віконця
+          const winW = Math.max(6, hw * 0.16);
+          const winH = Math.max(7, hh * 0.22);
+          const gap = (hw - h.win * winW) / (h.win + 1);
+          for (let i = 0; i < h.win; i++) {
+            const wx = hx + gap + i * (winW + gap);
+            const wy = hy + hh * 0.34;
+            bgCtx.fillStyle = 'rgba(253, 224, 71, 0.82)';
+            bgCtx.fillRect(wx, wy, winW, winH);
+          }
+        }
+
+        // Ліхтарі в селі
+        const lamps = [0.11, 0.28, 0.74, 0.91];
+        for (const lxRatio of lamps) {
+          const lx = lxRatio * width;
+          const ly = horizonY + 2;
+          bgCtx.strokeStyle = '#334155';
+          bgCtx.lineWidth = 2;
+          bgCtx.beginPath();
+          bgCtx.moveTo(lx, ly);
+          bgCtx.lineTo(lx, ly - 24);
+          bgCtx.stroke();
+
+          const glow = bgCtx.createRadialGradient(lx, ly - 26, 1, lx, ly - 26, 18);
+          glow.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+          glow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          bgCtx.fillStyle = glow;
+          bgCtx.beginPath();
+          bgCtx.arc(lx, ly - 26, 18, 0, Math.PI * 2);
+          bgCtx.fill();
+        }
+
+        // Засніжена земля
         const groundY = height * 0.80;
         const snowGrad = bgCtx.createLinearGradient(0, groundY, 0, height);
-        snowGrad.addColorStop(0, '#c8daf0'); snowGrad.addColorStop(0.12, '#8faac9');
-        snowGrad.addColorStop(0.45, '#3b5275'); snowGrad.addColorStop(1, '#121d33');
-        bgCtx.fillStyle = snowGrad; bgCtx.beginPath(); bgCtx.moveTo(0, groundY + 6);
-        for (let sx = 0; sx <= width; sx += width / 8) bgCtx.lineTo(sx, groundY + Math.sin(sx * 0.008) * 10);
-        bgCtx.lineTo(width, height); bgCtx.lineTo(0, height); bgCtx.closePath(); bgCtx.fill();
+        snowGrad.addColorStop(0, '#c8daf0');
+        snowGrad.addColorStop(0.12, '#8faac9');
+        snowGrad.addColorStop(0.45, '#3b5275');
+        snowGrad.addColorStop(1, '#121d33');
+        bgCtx.fillStyle = snowGrad;
+        bgCtx.beginPath();
+        bgCtx.moveTo(0, groundY + 6);
+        for (let sx = 0; sx <= width; sx += width / 8) {
+          bgCtx.lineTo(sx, groundY + Math.sin(sx * 0.008) * 10);
+        }
+        bgCtx.lineTo(width, height);
+        bgCtx.lineTo(0, height);
+        bgCtx.closePath();
+        bgCtx.fill();
       }
 
       function initStars() {
@@ -993,18 +1086,34 @@
           santaState.timer = 0;
         }
 
-        // Вища траєкторія, щоб Миколай не ховався за ялинкою
+        // 4 різні траєкторії польоту позаду ялинки
         const trajectories = [
+          // 1. Плавна хвиля зліва направо
           (p) => ({
             x: -0.24 + p * 1.48,
-            y: 0.22 + Math.sin(p * Math.PI * 2) * 0.04,
-            rot: Math.cos(p * Math.PI * 2) * 0.055,
+            y: 0.34 + Math.sin(p * Math.PI * 2) * 0.06,
+            rot: Math.cos(p * Math.PI * 2) * 0.07,
             dir: 1
           }),
+          // 2. Зворотний прохід з дугою вгору
           (p) => ({
             x: 1.24 - p * 1.48,
-            y: 0.17 + Math.sin(p * Math.PI * 2) * 0.042,
-            rot: -Math.cos(p * Math.PI * 2) * 0.055,
+            y: 0.28 - Math.sin(p * Math.PI) * 0.11,
+            rot: -Math.cos(p * Math.PI) * 0.08,
+            dir: -1
+          }),
+          // 3. Змійка / вісімка
+          (p) => ({
+            x: -0.22 + p * 1.44,
+            y: 0.36 + Math.sin(p * Math.PI * 4) * 0.08,
+            rot: Math.cos(p * Math.PI * 4) * 0.11,
+            dir: 1
+          }),
+          // 4. Зворотний захід зі спуском до села
+          (p) => ({
+            x: 1.22 - p * 1.44,
+            y: 0.25 + Math.sin(p * Math.PI * 2) * 0.07 + p * 0.09,
+            rot: -0.06 + Math.sin(p * Math.PI * 2) * 0.05,
             dir: -1
           })
         ];
@@ -1038,9 +1147,8 @@
           });
           if (santaState.trail.length > 110) santaState.trail.shift();
         } else if (santaState.phase === 'depart') {
-          // Після 2 хв 56 сек летить у відкрите небо справа, вище ялинки
           santaState.timer += dt;
-          const departDuration = 8.5;
+          const departDuration = 8.0;
           const k = Math.min(1, santaState.timer / departDuration);
           const ease = k * k * (3 - 2 * k);
 
@@ -1087,7 +1195,6 @@
         const cx = width * 0.5;
         const baseY = height * 0.78;
         const treeH = Math.min(height * 0.54, width * 0.66);
-        // Трохи тонкіша ялинка
         const maxR = Math.min(width * 0.22, treeH * 0.41);
 
         ctx.save();
@@ -1156,7 +1263,6 @@
           }
         }
 
-        // Трохи менша зірка на верхівці
         const starY = baseY - treeH - 6;
         const outerR = Math.max(12, maxR * 0.19);
         const innerR = outerR * 0.44;
@@ -1288,17 +1394,15 @@
         drawStars(elapsed);
         drawAurora(elapsed);
         updateAndDrawFireworks(dt);
-        drawTreeAndStar(elapsed);
 
         updateSantaState(dt, elapsed);
 
-        // Малюємо слід і Святого Миколая поверх ялинки, щоб його завжди було видно
+        // Політ Святого Миколая та золотий слід — за ялинкою
         drawSantaTrail(elapsed);
 
         if (santaState.phase === 'fly' || santaState.phase === 'depart') {
           ctx.save();
           ctx.globalAlpha = santaState.depthAlpha;
-          // Трохи менший масштаб, щоб було відчуття, що він далеко
           const baseScale = Math.min(width, height) / 1280;
           drawSantaSleigh(
             santaState.x * width,
@@ -1311,6 +1415,7 @@
           ctx.restore();
         }
 
+        drawTreeAndStar(elapsed);
         drawSnowAndDust(dt, elapsed);
         drawFinaleBanner();
       }
