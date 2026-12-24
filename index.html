@@ -456,40 +456,40 @@
       function initTreePoints() {
         treePoints = [];
         const rng = createRNG(2026);
-        for (let i = 0; i < 650; i++) {
-          const p = Math.pow(rng(), 0.7);
-          const tier = 0.86 + 0.14 * Math.sin(p * Math.PI * 11);
+        for (let i = 0; i < 1450; i++) {
+          const p = Math.pow(rng(), 0.68);
+          const tier = 0.84 + 0.16 * Math.sin(p * Math.PI * 12);
           treePoints.push({
             kind: 'needle', p,
-            radius: (0.05 + Math.pow(p, 0.9) * 0.95) * tier * (0.72 + rng() * 0.3),
-            angle: rng() * Math.PI * 2, size: 1.8 + rng() * 1.9, shade: rng()
+            radius: (0.04 + Math.pow(p, 0.88) * 0.96) * tier * (0.65 + rng() * 0.38),
+            angle: rng() * Math.PI * 2, size: 2.1 + rng() * 2.4, shade: rng()
           });
         }
-        for (let strand = 0; strand < 2; strand++) {
-          for (let i = 0; i < 180; i++) {
-            const p = i / 179;
+        for (let strand = 0; strand < 3; strand++) {
+          for (let i = 0; i < 240; i++) {
+            const p = i / 239;
             treePoints.push({
-              kind: 'garland', p, radius: Math.pow(p, 0.9) * 0.98,
-              angle: p * Math.PI * 11 + strand * Math.PI,
-              size: 2.0 + rng() * 0.9, phase: rng() * Math.PI * 2
+              kind: 'garland', p, radius: Math.pow(p, 0.88) * 1.0,
+              angle: p * Math.PI * 12 + (strand * Math.PI * 2) / 3,
+              size: 2.2 + rng() * 1.2, phase: rng() * Math.PI * 2 + strand
             });
           }
         }
-        for (let i = 0; i < 120; i++) {
-          const p = Math.pow(rng(), 0.75);
+        for (let i = 0; i < 240; i++) {
+          const p = Math.pow(rng(), 0.72);
           treePoints.push({
-            kind: 'bulb', p, radius: Math.pow(p, 0.9) * (0.86 + rng() * 0.16),
+            kind: 'bulb', p, radius: Math.pow(p, 0.88) * (0.85 + rng() * 0.18),
             angle: rng() * Math.PI * 2,
             color: BULB_COLORS[Math.floor(rng() * BULB_COLORS.length)],
-            size: 2.4 + rng() * 1.8, speed: 2.2 + rng() * 3.4, phase: rng() * Math.PI * 2
+            size: 2.8 + rng() * 2.2, speed: 2.0 + rng() * 3.6, phase: rng() * Math.PI * 2
           });
         }
-        for (let i = 0; i < 36; i++) {
-          const p = 0.16 + (i / 36) * 0.79;
+        for (let i = 0; i < 68; i++) {
+          const p = 0.14 + (i / 68) * 0.82;
           treePoints.push({
-            kind: 'ornament', p, radius: Math.pow(p, 0.9) * 0.96,
+            kind: 'ornament', p, radius: Math.pow(p, 0.88) * 0.98,
             angle: i * 2.39996, style: ORNAMENT_STYLES[i % ORNAMENT_STYLES.length],
-            size: 5.0 + rng() * 2.8
+            size: 5.4 + rng() * 3.2
           });
         }
       }
@@ -911,7 +911,7 @@
 
         if (santaState.phase === 'delay') {
           santaState.timer += dt;
-          if (santaState.timer >= 37.0) {
+          if (santaState.timer >= 39.0) {
             santaState.phase = 'approach';
             santaState.timer = 0;
             santaState.x = -0.20;
@@ -1102,19 +1102,70 @@
         }
         projected.sort((a, b) => a.z - b.z);
 
+        // Тепле світіння навколо ялинки
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const treeAura = ctx.createRadialGradient(cx, topY + treeHeight * 0.55, 12, cx, topY + treeHeight * 0.55, treeHeight * 0.62);
+        treeAura.addColorStop(0, 'rgba(255, 212, 110, 0.16)');
+        treeAura.addColorStop(0.55, 'rgba(34, 197, 94, 0.09)');
+        treeAura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = treeAura;
+        ctx.beginPath();
+        ctx.arc(cx, topY + treeHeight * 0.55, treeHeight * 0.62, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Стовбур ялинки
+        const trunkW = Math.max(18, maxRadius * 0.22);
+        const trunkH = Math.max(24, treeHeight * 0.11);
+        const trunkGrad = ctx.createLinearGradient(cx - trunkW * 0.5, baseY - trunkH, cx + trunkW * 0.5, baseY);
+        trunkGrad.addColorStop(0, '#3b2112');
+        trunkGrad.addColorStop(0.5, '#6b3e22');
+        trunkGrad.addColorStop(1, '#29150b');
+        ctx.fillStyle = trunkGrad;
+        ctx.fillRect(cx - trunkW * 0.5, baseY - trunkH * 0.4, trunkW, trunkH);
+
         for (const p of projected) {
           const depth = (p.z + 1) * 0.5;
           if (p.kind === 'needle') {
-            const g = Math.floor(56 + p.shade * 58 + depth * 28);
-            ctx.fillStyle = `rgba(14, ${g}, 34, ${(0.45 + depth * 0.45).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.8, 0, Math.PI * 2); ctx.fill();
+            const rCol = Math.floor(8 + depth * 14);
+            const gCol = Math.floor(54 + p.shade * 76 + depth * 44);
+            const bCol = Math.floor(26 + p.shade * 26 + depth * 22);
+            ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${(0.52 + depth * 0.45).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.78 + depth * 0.35), 0, Math.PI * 2); ctx.fill();
+          } else if (p.kind === 'garland') {
+            const tw = 0.55 + 0.45 * Math.sin(t * 4.5 + p.phase);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = `rgba(255, 232, 148, ${(0.28 + tw * 0.65).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.7 + tw * 0.45), 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
           } else if (p.kind === 'bulb') {
             const [r, g, b] = p.color;
-            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.85)`;
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.8, 0, Math.PI * 2); ctx.fill();
+            const pulse = 0.55 + 0.45 * Math.sin(t * p.speed + p.phase);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const glow = ctx.createRadialGradient(p.x, p.y, 0.5, p.x, p.y, p.size * 3.1);
+            glow.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${(0.65 * pulse).toFixed(3)})`);
+            glow.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+            ctx.fillStyle = glow;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 3.1, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            ctx.fillStyle = `rgba(255, 252, 235, ${(0.5 + 0.45 * pulse).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.62, 0, Math.PI * 2); ctx.fill();
+          } else if (p.kind === 'ornament') {
+            const rad = p.size * (0.68 + depth * 0.36);
+            const ballGrad = ctx.createRadialGradient(p.x - rad * 0.35, p.y - rad * 0.35, rad * 0.12, p.x, p.y, rad);
+            ballGrad.addColorStop(0, p.style.light);
+            ballGrad.addColorStop(0.35, p.style.main);
+            ballGrad.addColorStop(1, p.style.dark);
+            ctx.fillStyle = ballGrad;
+            ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(p.x - rad * 0.25, p.y - rad * 1.15, rad * 0.5, rad * 0.28);
           }
         }
-        drawTopStar(cx, topY - 12, Math.max(18, treeHeight * 0.055), Math.max(8, treeHeight * 0.023), t, Math.min(1, reveal * 1.25));
+        drawTopStar(cx, topY - 14, Math.max(22, treeHeight * 0.068), Math.max(9, treeHeight * 0.028), t, Math.min(1, reveal * 1.25));
       }
 
       function updateAndDrawSnow(dt, t) {
