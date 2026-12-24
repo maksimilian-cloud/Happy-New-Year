@@ -988,8 +988,9 @@
           santaState.rotation = Math.cos(santaState.bannerDrawProgress * Math.PI * 6) * 0.06;
 
           if (santaState.bannerDrawProgress >= 1) {
-            santaState.phase = 'ascend';
+            santaState.phase = 'fly';
             santaState.timer = 0;
+            santaState.trail = [];
           }
         } else if (santaState.phase === 'ascend') {
           santaState.timer += dt;
@@ -1029,23 +1030,51 @@
 
       function drawBannerProgressOverlay() {
         if (santaState.bannerPinned) return;
-        if (santaState.phase !== 'write_banner' && santaState.phase !== 'ascend') return;
-        if (santaState.bannerDrawProgress <= 0.005) return;
+        const active = santaState.phase === 'fly' || santaState.phase === 'write_banner' || santaState.phase === 'ascend';
+        if (!active) return;
 
-        const { mainSize, titleX, titleY } = getTitleMetrics();
-        const progressAlpha = santaState.phase === 'ascend'
-          ? santaState.bannerAlpha
-          : Math.min(1, santaState.bannerAlpha * (0.25 + 0.75 * santaState.bannerDrawProgress));
+        const { mainSize } = getTitleMetrics();
+        const bannerSize = Math.max(24, mainSize * 0.56);
+        const mobileZoom = width < 640 ? 0.72 : 1.0;
+        const sleighScale = Math.max(0.45, Math.min(width, height) / 1020) * mobileZoom;
 
+        const sx = santaState.x * width;
+        const sy = santaState.y * height;
+
+        // Позиція надпису позаду саней по напрямку руху
+        const trailDist = (135 + bannerSize * 1.45) * sleighScale;
+        const cosR = Math.cos(santaState.rotation);
+        const sinR = Math.sin(santaState.rotation);
+        const bx = sx - santaState.dir * cosR * trailDist;
+        const by = sy - sinR * trailDist + Math.sin(elapsed * 4.5) * 5;
+
+        // Тонка золота стрічка/шлейф між саньми і надписом
         ctx.save();
-        ctx.globalAlpha = progressAlpha;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(sx - santaState.dir * 45 * sleighScale, sy + 6);
+        ctx.quadraticCurveTo(
+          (sx + bx) * 0.5,
+          (sy + by) * 0.5 + 10,
+          bx + santaState.dir * bannerSize * 1.5,
+          by
+        );
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.translate(bx, by);
+        ctx.rotate(santaState.rotation * 0.85);
+        ctx.globalAlpha = 0.94;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = `400 ${mainSize}px "Great Vibes", Georgia, cursive`;
-        ctx.shadowColor = 'rgba(253, 224, 71, 0.85)';
-        ctx.shadowBlur = 18;
+        ctx.font = `400 ${bannerSize}px "Great Vibes", Georgia, cursive`;
+        ctx.shadowColor = 'rgba(253, 224, 71, 0.9)';
+        ctx.shadowBlur = 16;
         ctx.fillStyle = '#fde68a';
-        ctx.fillText('Happy New Year', titleX, titleY);
+        ctx.fillText('Happy New Year', 0, 0);
         ctx.restore();
       }
 
