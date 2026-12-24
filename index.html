@@ -19,7 +19,6 @@
 
     html, body {
       width: 100%;
-      height: 100%;
       height: 100dvh;
       overflow: hidden;
       background: #030612;
@@ -31,7 +30,6 @@
       display: block;
       width: 100vw;
       height: 100dvh;
-      cursor: crosshair;
       touch-action: none;
     }
 
@@ -44,27 +42,27 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 8px 13px;
+      padding: 9px 14px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(10, 18, 40, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(10, 18, 40, 0.78);
       color: #fef3c7;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
     }
 
     .music-float-btn:active {
-      transform: scale(0.96);
+      transform: scale(0.95);
     }
 
     .music-float-btn.is-on {
-      background: rgba(52, 211, 153, 0.25);
-      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(52, 211, 153, 0.26);
+      border-color: rgba(52, 211, 153, 0.6);
       color: #d1fae5;
     }
 
@@ -73,10 +71,10 @@
       top: calc(12px + env(safe-area-inset-top));
       left: calc(12px + env(safe-area-inset-left));
       z-index: 20;
-      padding: 7px 11px;
+      padding: 8px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(10, 18, 40, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(10, 18, 40, 0.68);
       color: #fde68a;
       font-size: 11px;
       font-variant-numeric: tabular-nums;
@@ -84,6 +82,7 @@
       cursor: pointer;
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
+      transition: opacity 0.2s ease;
     }
 
     .timecode-badge.is-hidden {
@@ -95,7 +94,7 @@
 <body>
   <canvas id="scene"></canvas>
 
-  <div id="timecode-badge" class="timecode-badge" title="Натисніть або натисніть T, щоб сховати/показати">00:00 / 02:55 • idle</div>
+  <div id="timecode-badge" class="timecode-badge" title="Натисніть, щоб сховати або показати">00:00 / 02:55 • idle</div>
   <button id="music-btn" class="music-float-btn" type="button" aria-label="Увімкнути або вимкнути музику">♪ Музика</button>
 
   <audio id="custom-audio" preload="metadata" crossorigin="anonymous"></audio>
@@ -107,31 +106,28 @@
       const DEFAULT_CUSTOM_AUDIO_URL = './Різдвяна пісня.mp3';
       const SANTA_LAUNCH_SEC = 37;
       const SANTA_DEPART_SEC = 2 * 60 + 55; // 175 сек
+      const STORAGE_KEY = 'winter_tree_custom_audio_url';
 
       const canvas = document.getElementById('scene');
       const ctx = canvas.getContext('2d');
-
-      const trackInfo = { textContent: '' };
-      const volumeSlider = { value: '0.65' };
       const customAudio = document.getElementById('custom-audio');
       const musicBtn = document.getElementById('music-btn');
       const timecodeBadge = document.getElementById('timecode-badge');
-
-      const STORAGE_KEY = 'winter_tree_custom_audio_url';
 
       const audioEngine = (function () {
         let audioCtx = null;
         let masterGain = null;
         let delayNode = null;
         let delayFeedback = null;
+        let noiseBuffer = null;
         let isEnabled = false;
-        let isSuspendedByPause = false;
         let schedulerId = null;
         let nextNoteTime = 0;
+        let nextBassTime = 0;
         let noteIndex = 0;
-        let noiseBuffer = null;
+        let bassIndex = 0;
         let mode = 'synth';
-        let volume = parseFloat(volumeSlider.value) || 0.65;
+        const volume = 0.65;
         let onSongEndedCallback = null;
 
         const MELODY = [
@@ -147,8 +143,6 @@
           [261.63, 4], [261.63, 4], [261.63, 4], [261.63, 4],
           [349.23, 4], [261.63, 4], [392.00, 4], [261.63, 4]
         ];
-        let bassIndex = 0;
-        let nextBassTime = 0;
         const BEAT_SEC = 60 / 124;
 
         function ensureContext() {
@@ -188,24 +182,28 @@
           const osc1 = audioCtx.createOscillator();
           const osc2 = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
+          const subGain = audioCtx.createGain();
 
           osc1.type = 'triangle';
           osc1.frequency.setValueAtTime(freq, time);
           osc2.type = 'sine';
           osc2.frequency.setValueAtTime(freq * 2, time);
-
-          const subGain = audioCtx.createGain();
           subGain.gain.value = 0.14;
 
           gain.gain.setValueAtTime(0.0001, time);
           gain.gain.exponentialRampToValueAtTime(0.18, time + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.0008, time + Math.max(0.12, dur * 1.15));
 
-          osc1.connect(gain); osc2.connect(subGain); subGain.connect(gain);
-          gain.connect(masterGain); gain.connect(delayNode);
+          osc1.connect(gain);
+          osc2.connect(subGain);
+          subGain.connect(gain);
+          gain.connect(masterGain);
+          gain.connect(delayNode);
 
-          osc1.start(time); osc2.start(time);
-          osc1.stop(time + dur * 1.25); osc2.stop(time + dur * 1.25);
+          osc1.start(time);
+          osc2.start(time);
+          osc1.stop(time + dur * 1.25);
+          osc2.stop(time + dur * 1.25);
         }
 
         function playBassNote(freq, durationBeats, time) {
@@ -224,12 +222,15 @@
           gain.gain.exponentialRampToValueAtTime(0.11, time + 0.05);
           gain.gain.exponentialRampToValueAtTime(0.0008, time + dur * 0.95);
 
-          osc.connect(filter); filter.connect(gain); gain.connect(masterGain);
-          osc.start(time); osc.stop(time + dur);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterGain);
+          osc.start(time);
+          osc.stop(time + dur);
         }
 
         function scheduler() {
-          if (!audioCtx || !isEnabled || isSuspendedByPause || mode !== 'synth') return;
+          if (!audioCtx || !isEnabled || mode !== 'synth') return;
           const lookahead = 0.25;
           while (nextNoteTime < audioCtx.currentTime + lookahead) {
             const [freq, beats] = MELODY[noteIndex % MELODY.length];
@@ -261,13 +262,13 @@
           ensureContext();
           if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
           isEnabled = true;
-          isSuspendedByPause = false;
 
           if (mode === 'custom') {
             stopSynthLoop();
             customAudio.volume = volume;
             customAudio.play().catch(() => {
-              trackInfo.textContent = 'Автозапуск заблоковано або помилка треку';
+              mode = 'synth';
+              start();
             });
           } else {
             customAudio.pause();
@@ -299,7 +300,7 @@
         }
 
         function playFireworkPop() {
-          if (!audioCtx || !masterGain || !noiseBuffer || !isEnabled || isSuspendedByPause || mode !== 'synth') return;
+          if (!audioCtx || !masterGain || !noiseBuffer || !isEnabled || mode !== 'synth') return;
           const now = audioCtx.currentTime;
           const src = audioCtx.createBufferSource();
           src.buffer = noiseBuffer;
@@ -311,18 +312,21 @@
           gain.gain.setValueAtTime(0.001, now);
           gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
-          src.connect(filter); filter.connect(gain); gain.connect(masterGain); gain.connect(delayNode);
-          src.start(now); src.stop(now + 0.9);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterGain);
+          gain.connect(delayNode);
+          src.start(now);
+          src.stop(now + 0.9);
         }
 
         function isPlaying() {
-          if (!isEnabled || isSuspendedByPause) return false;
+          if (!isEnabled) return false;
           if (mode === 'custom') return !customAudio.paused && !customAudio.ended;
           return true;
         }
 
         function updateButton() {
-          if (!musicBtn) return;
           musicBtn.textContent = isEnabled ? '♪ Музика: увімк.' : '♪ Музика';
           musicBtn.classList.toggle('is-on', isEnabled);
         }
@@ -347,14 +351,14 @@
         });
 
         customAudio.addEventListener('error', () => {
-          if (mode === 'custom' && isEnabled) {
-            mode = 'synth';
-            start();
-          }
+          mode = 'synth';
+          if (isEnabled) start();
         });
 
         return {
-          start, stop, toggle, playFireworkPop, isPlaying,
+          toggle,
+          playFireworkPop,
+          isPlaying,
           getMode: () => mode,
           onSongEnded: (cb) => { onSongEndedCallback = cb; }
         };
@@ -363,19 +367,30 @@
       const bgCanvas = document.createElement('canvas');
       const bgCtx = bgCanvas.getContext('2d');
 
-      let width = 390, height = 844, dpr = 1;
-      let isPaused = false, elapsed = 0, sequenceTime = 0, treeAngle = 0, fwTimer = 0;
-      let grandSalvoTriggered = false, revealProgress = 0, skyFlashAlpha = 0;
-      let skyFlashColor = [255, 220, 150], lastTimestamp = 0;
+      let width = 390;
+      let height = 844;
+      let dpr = 1;
+      let elapsed = 0;
+      let sequenceTime = 0;
+      let treeAngle = 0;
+      let fwTimer = 0;
+      let grandSalvoTriggered = false;
+      let revealProgress = 0;
+      let skyFlashAlpha = 0;
+      let skyFlashColor = [255, 220, 150];
+      let lastTimestamp = 0;
 
-      let stars = [], snowflakes = [], treePoints = [], goldDust = [], bursts = [];
+      let stars = [];
+      let snowflakes = [];
+      let treePoints = [];
+      let goldDust = [];
+      let bursts = [];
 
       const santaState = {
         phase: 'idle',
         timer: 0,
-        x: -0.22,
-        prevX: -0.22,
-        y: 0.24,
+        x: -0.35,
+        y: 0.30,
         rotation: 0,
         depthScale: 1,
         depthAlpha: 1,
@@ -385,11 +400,9 @@
         synthPlayTimer: 0,
         bannerAlpha: 0,
         bannerPinned: false,
-        bannerDrawProgress: 0,
         trajectoryIndex: 0,
         dir: 1,
-        departFlashFired: false,
-        lastSongTime: 0
+        departFlashFired: false
       };
 
       const FW_PALETTES = [
@@ -414,14 +427,8 @@
         { main: '#f97316', light: '#ffedd5', dark: '#7c2d12' }
       ];
 
-      function isMobilePortrait() {
-        return width <= 820 && height > width * 1.05;
-      }
-
-      function getCameraZoom() {
-        if (!isMobilePortrait()) return 0.92;
-        const aspect = height / Math.max(1, width);
-        return Math.max(0.68, Math.min(0.82, 1.38 / aspect));
+      function getSleighBaseScale() {
+        return Math.min(width, height) / 960;
       }
 
       function createRNG(seed) {
@@ -437,9 +444,6 @@
         bgCanvas.height = Math.max(1, Math.floor(height * dpr));
         bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const mobile = isMobilePortrait();
-        const stretchY = mobile ? Math.min(1.75, Math.max(1.25, height / (width * 1.35))) : 1;
-
         const sky = bgCtx.createLinearGradient(0, 0, 0, height);
         sky.addColorStop(0, '#02040c');
         sky.addColorStop(0.38, '#07122b');
@@ -449,18 +453,18 @@
         bgCtx.fillStyle = sky;
         bgCtx.fillRect(0, 0, width, height);
 
-        const horizonY = mobile ? height * 0.84 : height * 0.78;
+        const horizonY = height * 0.86;
         const rng = createRNG(42);
 
         bgCtx.fillStyle = '#0c1830';
         bgCtx.beginPath();
         bgCtx.moveTo(0, horizonY);
-        const peaks = mobile ? 5 : 7;
+        const peaks = 5;
         for (let i = 0; i <= peaks; i++) {
           const px = (width / peaks) * i;
-          const py = horizonY - (42 + rng() * 72) * (height / 844) * stretchY;
+          const py = horizonY - (48 + rng() * 64) * (height / 844);
           const midX = px + (width / peaks) * 0.5;
-          const midY = horizonY - (20 + rng() * 34) * (height / 844) * stretchY;
+          const midY = horizonY - (22 + rng() * 30) * (height / 844);
           bgCtx.lineTo(px, py);
           if (i < peaks) bgCtx.lineTo(midX, midY);
         }
@@ -468,27 +472,18 @@
         bgCtx.closePath();
         bgCtx.fill();
 
-        const houses = mobile
-          ? [
-              { x: 0.01, w: 0.21, h: 0.125, win: 2 },
-              { x: 0.21, w: 0.15, h: 0.095, win: 1 },
-              { x: 0.64, w: 0.16, h: 0.105, win: 2 },
-              { x: 0.79, w: 0.20, h: 0.13, win: 2 }
-            ]
-          : [
-              { x: 0.05, w: 0.08, h: 0.09, win: 2 },
-              { x: 0.14, w: 0.065, h: 0.075, win: 1 },
-              { x: 0.21, w: 0.09, h: 0.10, win: 3 },
-              { x: 0.71, w: 0.085, h: 0.095, win: 2 },
-              { x: 0.80, w: 0.07, h: 0.08, win: 2 },
-              { x: 0.88, w: 0.095, h: 0.105, win: 3 }
-            ];
+        const houses = [
+          { x: 0.01, w: 0.21, h: 0.115, win: 2 },
+          { x: 0.21, w: 0.15, h: 0.090, win: 1 },
+          { x: 0.64, w: 0.16, h: 0.098, win: 2 },
+          { x: 0.79, w: 0.20, h: 0.122, win: 2 }
+        ];
 
         for (const h of houses) {
           const hx = h.x * width;
           const hw = h.w * width;
-          const hh = h.h * height * (mobile ? 1.18 : 1);
-          const hy = horizonY - hh + 6;
+          const hh = h.h * height;
+          const hy = horizonY - hh + 4;
 
           bgCtx.fillStyle = '#182844';
           bgCtx.fillRect(hx, hy, hw, hh);
@@ -520,37 +515,36 @@
           }
         }
 
-        const lamps = mobile ? [0.16, 0.84] : [0.11, 0.28, 0.74, 0.91];
-        for (const lxRatio of lamps) {
+        for (const lxRatio of [0.16, 0.84]) {
           const lx = lxRatio * width;
           const ly = horizonY + 2;
           bgCtx.strokeStyle = '#334155';
           bgCtx.lineWidth = 2;
           bgCtx.beginPath();
           bgCtx.moveTo(lx, ly);
-          bgCtx.lineTo(lx, ly - 26 * stretchY);
+          bgCtx.lineTo(lx, ly - 32);
           bgCtx.stroke();
 
-          const glow = bgCtx.createRadialGradient(lx, ly - 28 * stretchY, 1, lx, ly - 28 * stretchY, 20 * stretchY);
+          const glow = bgCtx.createRadialGradient(lx, ly - 34, 1, lx, ly - 34, 24);
           glow.addColorStop(0, 'rgba(254, 240, 138, 0.88)');
           glow.addColorStop(1, 'rgba(254, 240, 138, 0)');
           bgCtx.fillStyle = glow;
           bgCtx.beginPath();
-          bgCtx.arc(lx, ly - 28 * stretchY, 20 * stretchY, 0, Math.PI * 2);
+          bgCtx.arc(lx, ly - 34, 24, 0, Math.PI * 2);
           bgCtx.fill();
         }
 
-        const groundY = mobile ? height * 0.84 : height * 0.80;
+        const groundY = height * 0.86;
         const snowGrad = bgCtx.createLinearGradient(0, groundY, 0, height);
         snowGrad.addColorStop(0, '#c8daf0');
-        snowGrad.addColorStop(0.16, '#8faac9');
-        snowGrad.addColorStop(0.52, '#3b5275');
+        snowGrad.addColorStop(0.18, '#8faac9');
+        snowGrad.addColorStop(0.55, '#3b5275');
         snowGrad.addColorStop(1, '#121d33');
         bgCtx.fillStyle = snowGrad;
         bgCtx.beginPath();
-        bgCtx.moveTo(0, groundY + 6);
+        bgCtx.moveTo(0, groundY + 4);
         for (let sx = 0; sx <= width; sx += width / 8) {
-          bgCtx.lineTo(sx, groundY + Math.sin(sx * 0.008) * 12 * stretchY);
+          bgCtx.lineTo(sx, groundY + Math.sin(sx * 0.009) * 10);
         }
         bgCtx.lineTo(width, height);
         bgCtx.lineTo(0, height);
@@ -560,27 +554,30 @@
 
       function initStars() {
         stars = [];
-        const mobile = isMobilePortrait();
-        const count = Math.min(mobile ? 150 : 260, Math.max(70, Math.floor((width * height) / 5600)));
+        const count = Math.min(150, Math.max(70, Math.floor((width * height) / 5600)));
         for (let i = 0; i < count; i++) {
           stars.push({
-            x: Math.random() * width, y: Math.random() * height * 0.62,
-            r: 0.5 + Math.random() * 1.4, baseAlpha: 0.25 + Math.random() * 0.65,
-            speed: 0.9 + Math.random() * 2.5, phase: Math.random() * Math.PI * 2
+            x: Math.random() * width,
+            y: Math.random() * height * 0.62,
+            r: 0.5 + Math.random() * 1.4,
+            baseAlpha: 0.25 + Math.random() * 0.65,
+            speed: 0.9 + Math.random() * 2.5,
+            phase: Math.random() * Math.PI * 2
           });
         }
       }
 
       function initSnow() {
         snowflakes = [];
-        const count = isMobilePortrait() ? 130 : 190;
-        for (let i = 0; i < count; i++) {
+        for (let i = 0; i < 130; i++) {
           const layer = i % 3;
           snowflakes.push({
-            x: Math.random() * width, y: Math.random() * height,
-            r: layer === 0 ? 1.0 + Math.random() * 0.8 : layer === 1 ? 1.8 + Math.random() * 1.2 : 3.2 + Math.random() * 2.4,
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: layer === 0 ? 1.0 + Math.random() * 0.8 : layer === 1 ? 1.8 + Math.random() * 1.2 : 3.2 + Math.random() * 2.2,
             speed: layer === 0 ? 22 + Math.random() * 18 : layer === 1 ? 38 + Math.random() * 24 : 52 + Math.random() * 26,
-            drift: 8 + Math.random() * 14, phase: Math.random() * Math.PI * 2,
+            drift: 8 + Math.random() * 14,
+            phase: Math.random() * Math.PI * 2,
             alpha: layer === 2 ? 0.24 : 0.45 + Math.random() * 0.4
           });
         }
@@ -588,12 +585,14 @@
 
       function initGoldDust() {
         goldDust = [];
-        const count = isMobilePortrait() ? 48 : 75;
-        for (let i = 0; i < count; i++) {
+        for (let i = 0; i < 48; i++) {
           goldDust.push({
-            x: width * (0.1 + Math.random() * 0.8), y: height * (0.08 + Math.random() * 0.32),
-            vx: (Math.random() - 0.5) * 16, vy: -10 - Math.random() * 18,
-            size: 1 + Math.random() * 2.1, phase: Math.random() * Math.PI * 2,
+            x: width * (0.1 + Math.random() * 0.8),
+            y: height * (0.08 + Math.random() * 0.32),
+            vx: (Math.random() - 0.5) * 16,
+            vy: -10 - Math.random() * 18,
+            size: 1 + Math.random() * 2.1,
+            phase: Math.random() * Math.PI * 2,
             alpha: 0.35 + Math.random() * 0.55
           });
         }
@@ -602,49 +601,56 @@
       function initTreePoints() {
         treePoints = [];
         const rng = createRNG(2026);
-        const mobile = isMobilePortrait();
 
-        const needleCount = mobile ? 2000 : 3100;
-        for (let i = 0; i < needleCount; i++) {
+        for (let i = 0; i < 2000; i++) {
           const p = Math.pow(rng(), 0.62);
           const tier = 0.78 + 0.24 * Math.sin(p * Math.PI * 15);
           treePoints.push({
-            kind: 'needle', p,
+            kind: 'needle',
+            p,
             radius: (0.04 + Math.pow(p, 0.82) * 1.06) * tier * (0.64 + rng() * 0.46),
-            angle: rng() * Math.PI * 2, size: 2.6 + rng() * 2.9, shade: rng()
+            angle: rng() * Math.PI * 2,
+            size: 2.6 + rng() * 2.9,
+            shade: rng()
           });
         }
 
-        const strandCount = mobile ? 4 : 5;
-        const ptsPerStrand = mobile ? 240 : 340;
-        for (let strand = 0; strand < strandCount; strand++) {
-          for (let i = 0; i < ptsPerStrand; i++) {
-            const p = i / (ptsPerStrand - 1);
+        for (let strand = 0; strand < 4; strand++) {
+          for (let i = 0; i < 240; i++) {
+            const p = i / 239;
             treePoints.push({
-              kind: 'garland', p, radius: Math.pow(p, 0.82) * 1.08,
-              angle: p * Math.PI * 15 + (strand * Math.PI * 2) / strandCount,
-              size: 2.4 + rng() * 1.3, phase: rng() * Math.PI * 2 + strand
+              kind: 'garland',
+              p,
+              radius: Math.pow(p, 0.82) * 1.08,
+              angle: p * Math.PI * 15 + (strand * Math.PI * 2) / 4,
+              size: 2.4 + rng() * 1.3,
+              phase: rng() * Math.PI * 2 + strand
             });
           }
         }
 
-        const bulbCount = mobile ? 320 : 460;
-        for (let i = 0; i < bulbCount; i++) {
+        for (let i = 0; i < 320; i++) {
           const p = Math.pow(rng(), 0.68);
           treePoints.push({
-            kind: 'bulb', p, radius: Math.pow(p, 0.82) * (0.84 + rng() * 0.25),
+            kind: 'bulb',
+            p,
+            radius: Math.pow(p, 0.82) * (0.84 + rng() * 0.25),
             angle: rng() * Math.PI * 2,
             color: BULB_COLORS[Math.floor(rng() * BULB_COLORS.length)],
-            size: 3.1 + rng() * 2.6, speed: 2.2 + rng() * 4.2, phase: rng() * Math.PI * 2
+            size: 3.1 + rng() * 2.6,
+            speed: 2.2 + rng() * 4.2,
+            phase: rng() * Math.PI * 2
           });
         }
 
-        const ornamentCount = mobile ? 105 : 145;
-        for (let i = 0; i < ornamentCount; i++) {
-          const p = 0.11 + (i / ornamentCount) * 0.87;
+        for (let i = 0; i < 105; i++) {
+          const p = 0.11 + (i / 105) * 0.87;
           treePoints.push({
-            kind: 'ornament', p, radius: Math.pow(p, 0.82) * 1.06,
-            angle: i * 2.39996, style: ORNAMENT_STYLES[i % ORNAMENT_STYLES.length],
+            kind: 'ornament',
+            p,
+            radius: Math.pow(p, 0.82) * 1.06,
+            angle: i * 2.39996,
+            style: ORNAMENT_STYLES[i % ORNAMENT_STYLES.length],
             size: 5.9 + rng() * 3.5
           });
         }
@@ -652,7 +658,9 @@
         for (let i = 0; i < 30; i++) {
           const p = 0.18 + (i / 30) * 0.78;
           treePoints.push({
-            kind: 'bow', p, radius: Math.pow(p, 0.82) * 1.08,
+            kind: 'bow',
+            p,
+            radius: Math.pow(p, 0.82) * 1.08,
             angle: i * 2.39996 + 0.9,
             size: 5.2 + rng() * 2.0,
             color: i % 3 === 0 ? '#facc15' : '#ef4444'
@@ -662,7 +670,9 @@
         for (let i = 0; i < 40; i++) {
           const p = 0.20 + rng() * 0.76;
           treePoints.push({
-            kind: 'icicle', p, radius: Math.pow(p, 0.82) * (0.96 + rng() * 0.12),
+            kind: 'icicle',
+            p,
+            radius: Math.pow(p, 0.82) * (0.96 + rng() * 0.12),
             angle: rng() * Math.PI * 2,
             len: 9 + rng() * 8
           });
@@ -671,28 +681,41 @@
         for (let i = 0; i < 55; i++) {
           const p = 0.08 + rng() * 0.88;
           treePoints.push({
-            kind: 'starlet', p, radius: Math.pow(p, 0.82) * (0.88 + rng() * 0.20),
+            kind: 'starlet',
+            p,
+            radius: Math.pow(p, 0.82) * (0.88 + rng() * 0.20),
             angle: rng() * Math.PI * 2,
-            size: 3.4 + rng() * 2.8, speed: 1.8 + rng() * 3.2, phase: rng() * Math.PI * 2
+            size: 3.4 + rng() * 2.8,
+            speed: 1.8 + rng() * 3.2,
+            phase: rng() * Math.PI * 2
           });
         }
       }
 
       function drawAurora(t) {
-        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         const bands = [
           { yRatio: 0.22, amp: 24, freq: 0.0032, speed: 0.45, color: 'rgba(52, 211, 153, 0.085)' },
           { yRatio: 0.18, amp: 32, freq: 0.0024, speed: 0.32, color: 'rgba(56, 189, 248, 0.075)' }
         ];
         for (const band of bands) {
           ctx.beginPath();
-          const baseY = height * band.yRatio; ctx.moveTo(0, baseY);
+          const baseY = height * band.yRatio;
+          ctx.moveTo(0, baseY);
           const step = Math.max(24, width / 22);
-          for (let x = 0; x <= width + step; x += step) ctx.lineTo(x, baseY + Math.sin(x * band.freq + t * band.speed) * band.amp);
-          ctx.lineTo(width, baseY - 120); ctx.lineTo(0, baseY - 120); ctx.closePath();
+          for (let x = 0; x <= width + step; x += step) {
+            ctx.lineTo(x, baseY + Math.sin(x * band.freq + t * band.speed) * band.amp);
+          }
+          ctx.lineTo(width, baseY - 120);
+          ctx.lineTo(0, baseY - 120);
+          ctx.closePath();
           const grad = ctx.createLinearGradient(0, baseY - 110, 0, baseY + 36);
-          grad.addColorStop(0, 'rgba(0, 0, 0, 0)'); grad.addColorStop(0.55, band.color); grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = grad; ctx.fill();
+          grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+          grad.addColorStop(0.55, band.color);
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = grad;
+          ctx.fill();
         }
         ctx.restore();
       }
@@ -701,7 +724,9 @@
         for (const s of stars) {
           const alpha = s.baseAlpha * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
           ctx.fillStyle = `rgba(232, 242, 255, ${alpha.toFixed(3)})`;
-          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
 
@@ -796,11 +821,9 @@
           const maxAge = pt.isDepart ? 2.8 : 1.55;
           const age = (t - pt.time) / maxAge;
           if (age >= 0 && age < 1) {
-            const scaleFactor = pt.scale !== undefined ? pt.scale : 1;
-            const alphaFactor = pt.alpha !== undefined ? pt.alpha : 1;
-            const alpha = (1 - age) * (pt.isDepart ? 0.90 : 0.65) * alphaFactor;
+            const alpha = (1 - age) * (pt.isDepart ? 0.90 : 0.65) * pt.alpha;
             if (alpha <= 0.01) continue;
-            const radius = (1 - age) * (pt.isDepart ? 6.2 : 3.8) * Math.max(0.12, scaleFactor);
+            const radius = (1 - age) * (pt.isDepart ? 6.2 : 3.8) * Math.max(0.12, pt.scale);
             ctx.fillStyle = pt.isDepart
               ? `rgba(255, 236, 155, ${alpha.toFixed(3)})`
               : `rgba(255, 224, 130, ${alpha.toFixed(3)})`;
@@ -945,39 +968,29 @@
         }
       }
 
-      audioEngine.onSongEnded(() => {
-        triggerBannerFinale();
-      });
+      audioEngine.onSongEnded(triggerBannerFinale);
 
       function formatTime(sec) {
         const s = Math.max(0, Math.floor(sec));
-        const m = Math.floor(s / 60);
-        const r = s % 60;
-        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
       }
 
       function getSongElapsedSec(dt) {
-        const mode = audioEngine.getMode();
-        if (mode === 'custom') {
+        if (audioEngine.getMode() === 'custom') {
           return Number.isFinite(customAudio.currentTime) ? customAudio.currentTime : 0;
         }
-        if (audioEngine.isPlaying()) {
-          santaState.synthPlayTimer += dt;
-        }
+        if (audioEngine.isPlaying()) santaState.synthPlayTimer += dt;
         return santaState.synthPlayTimer;
       }
 
       function emitSantaTrailPoint(t, isDepart) {
-        const baseScale = Math.min(width, height) / 1180;
-        const currScale = baseScale * santaState.depthScale;
+        const currScale = getSleighBaseScale() * santaState.depthScale;
         const rearOffsetX = -52 * currScale * santaState.dir;
         const rearOffsetY = 12 * currScale;
-        const tx = santaState.x * width + rearOffsetX;
-        const ty = santaState.y * height + rearOffsetY;
 
         santaState.trail.push({
-          x: tx,
-          y: ty,
+          x: santaState.x * width + rearOffsetX,
+          y: santaState.y * height + rearOffsetY,
           time: t,
           isDepart,
           scale: santaState.depthScale,
@@ -991,9 +1004,7 @@
         const musicPlaying = audioEngine.isPlaying();
         const songTime = getSongElapsedSec(dt);
 
-        if (musicPlaying && songTime > 0.05) {
-          santaState.songStarted = true;
-        }
+        if (musicPlaying && songTime > 0.05) santaState.songStarted = true;
 
         if (santaState.songStarted && songTime < SANTA_LAUNCH_SEC && !santaState.songFinished) {
           santaState.phase = 'idle';
@@ -1025,30 +1036,10 @@
         }
 
         const trajectories = [
-          (p) => ({
-            x: -0.24 + p * 1.48,
-            y: 0.34 + Math.sin(p * Math.PI * 2) * 0.06,
-            rot: Math.cos(p * Math.PI * 2) * 0.07,
-            dir: 1
-          }),
-          (p) => ({
-            x: 1.24 - p * 1.48,
-            y: 0.28 - Math.sin(p * Math.PI) * 0.11,
-            rot: -Math.cos(p * Math.PI) * 0.08,
-            dir: -1
-          }),
-          (p) => ({
-            x: -0.22 + p * 1.44,
-            y: 0.36 + Math.sin(p * Math.PI * 4) * 0.08,
-            rot: Math.cos(p * Math.PI * 4) * 0.11,
-            dir: 1
-          }),
-          (p) => ({
-            x: 1.22 - p * 1.44,
-            y: 0.25 + Math.sin(p * Math.PI * 2) * 0.07 + p * 0.09,
-            rot: -0.06 + Math.sin(p * Math.PI * 2) * 0.05,
-            dir: -1
-          })
+          (p) => ({ x: -0.35 + p * 1.70, y: 0.34 + Math.sin(p * Math.PI * 2) * 0.05, rot: Math.cos(p * Math.PI * 2) * 0.07, dir: 1 }),
+          (p) => ({ x: 1.35 - p * 1.70, y: 0.29 - Math.sin(p * Math.PI) * 0.08, rot: -Math.cos(p * Math.PI) * 0.08, dir: -1 }),
+          (p) => ({ x: -0.32 + p * 1.64, y: 0.35 + Math.sin(p * Math.PI * 4) * 0.06, rot: Math.cos(p * Math.PI * 4) * 0.10, dir: 1 }),
+          (p) => ({ x: 1.32 - p * 1.64, y: 0.26 + Math.sin(p * Math.PI * 2) * 0.05 + p * 0.07, rot: -0.06 + Math.sin(p * Math.PI * 2) * 0.05, dir: -1 })
         ];
 
         if (santaState.phase === 'fly') {
@@ -1061,17 +1052,13 @@
           }
 
           const p = (santaState.timer % cycleDuration) / cycleDuration;
-          const fn = trajectories[santaState.trajectoryIndex];
-          const pos = fn(p);
-
-          santaState.prevX = santaState.x;
+          const pos = trajectories[santaState.trajectoryIndex](p);
           santaState.x = pos.x;
           santaState.y = pos.y;
           santaState.rotation = pos.rot;
           santaState.dir = pos.dir;
           santaState.depthScale = 1;
           santaState.depthAlpha = 1;
-
           emitSantaTrailPoint(t, false);
         } else if (santaState.phase === 'depart') {
           santaState.timer += dt;
@@ -1079,37 +1066,28 @@
           const k = Math.min(1, santaState.timer / departDuration);
           const ease = k * k * (3 - 2 * k);
 
-          const targetX = 0.80;
-          const targetY = 0.14;
-          santaState.prevX = santaState.x;
+          const targetX = 0.82;
+          const targetY = 0.16;
           santaState.x += (targetX - santaState.x) * (dt * 0.55);
           santaState.y += (targetY - santaState.y) * (dt * 0.55);
           santaState.rotation = -0.14 * ease;
           santaState.dir = santaState.x <= targetX ? 1 : -1;
           santaState.depthScale = Math.max(0.08, 1 - ease * 0.92);
           santaState.depthAlpha = Math.max(0, 1 - Math.pow(k, 1.8));
-
           emitSantaTrailPoint(t, true);
 
           if (k >= 0.88 && !santaState.departFlashFired) {
             santaState.departFlashFired = true;
             spawnHorizonFlash(santaState.x * width, santaState.y * height);
           }
-
-          if (k >= 1) {
-            triggerBannerFinale();
-          }
+          if (k >= 1) triggerBannerFinale();
         }
 
         if (santaState.bannerPinned) {
           santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.7);
-          santaState.bannerDrawProgress = Math.min(1, santaState.bannerDrawProgress + dt * 0.55);
         }
 
-        santaState.lastSongTime = songTime;
-        if (timecodeBadge) {
-          timecodeBadge.textContent = `${formatTime(songTime)} / ${formatTime(SANTA_DEPART_SEC)} • ${santaState.phase}`;
-        }
+        timecodeBadge.textContent = `${formatTime(songTime)} / ${formatTime(SANTA_DEPART_SEC)} • ${santaState.phase}`;
       }
 
       function drawGiftBox(x, y, w, h, boxColor, ribColor) {
@@ -1133,12 +1111,9 @@
 
       function drawTreeAndStar(t) {
         const cx = width * 0.5;
-        // Опущена основа, щоб ялинка і подарунки стояли прямо на снігу
-        const baseY = isMobilePortrait() ? height * 0.875 : height * 0.835;
-        const treeH = Math.min(height * 0.52, width * 0.86);
-        const maxR = isMobilePortrait()
-          ? Math.min(width * 0.39, treeH * 0.58)
-          : Math.min(width * 0.27, treeH * 0.49);
+        const baseY = height * 0.895;
+        const treeH = Math.min(height * 0.50, width * 1.18);
+        const maxR = Math.min(width * 0.39, treeH * 0.56);
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -1153,9 +1128,9 @@
         ctx.restore();
 
         const trunkW = Math.max(14, maxR * 0.19);
-        const trunkH = Math.max(24, treeH * 0.095);
+        const trunkH = Math.max(20, treeH * 0.08);
         ctx.fillStyle = '#3b2314';
-        ctx.fillRect(cx - trunkW * 0.5, baseY - trunkH * 0.2, trunkW, trunkH);
+        ctx.fillRect(cx - trunkW * 0.5, baseY - trunkH * 0.35, trunkW, trunkH);
 
         const projected = [];
         for (const pt of treePoints) {
@@ -1164,9 +1139,12 @@
           const cos = Math.cos(ang);
           const sin = Math.sin(ang);
           const r = pt.radius * maxR;
-          const x = cx + cos * r;
-          const y = baseY - (1 - pt.p) * treeH;
-          projected.push({ pt, x, y, depth: sin });
+          projected.push({
+            pt,
+            x: cx + cos * r,
+            y: baseY - (1 - pt.p) * treeH,
+            depth: sin
+          });
         }
         projected.sort((a, b) => a.depth - b.depth);
 
@@ -1249,11 +1227,11 @@
           }
         }
 
-        const giftBaseY = baseY + trunkH * 0.85;
-        drawGiftBox(cx - maxR * 0.78, giftBaseY, maxR * 0.34, 24, '#dc2626', '#fde047');
-        drawGiftBox(cx - maxR * 0.40, giftBaseY + 3, maxR * 0.28, 19, '#2563eb', '#fef08a');
-        drawGiftBox(cx + maxR * 0.14, giftBaseY + 2, maxR * 0.32, 22, '#059669', '#fecaca');
-        drawGiftBox(cx + maxR * 0.49, giftBaseY - 1, maxR * 0.26, 17, '#9333ea', '#fde047');
+        const giftBaseY = baseY + trunkH * 0.45;
+        drawGiftBox(cx - maxR * 0.78, giftBaseY, maxR * 0.34, 22, '#dc2626', '#fde047');
+        drawGiftBox(cx - maxR * 0.40, giftBaseY + 2, maxR * 0.28, 18, '#2563eb', '#fef08a');
+        drawGiftBox(cx + maxR * 0.14, giftBaseY + 2, maxR * 0.32, 20, '#059669', '#fecaca');
+        drawGiftBox(cx + maxR * 0.49, giftBaseY - 1, maxR * 0.26, 16, '#9333ea', '#fde047');
 
         const starY = baseY - treeH - 6;
         const outerR = Math.max(12, maxR * 0.19);
@@ -1280,12 +1258,11 @@
           fwTimer = 0;
           const pal = FW_PALETTES[Math.floor(Math.random() * FW_PALETTES.length)];
           const bx = width * (0.16 + Math.random() * 0.68);
-          const by = height * (0.16 + Math.random() * 0.24);
+          const by = height * (0.18 + Math.random() * 0.20);
           const parts = [];
-          const count = isMobilePortrait() ? 24 : 36;
-          for (let i = 0; i < count; i++) {
-            const ang = (Math.PI * 2 * i) / count;
-            const spd = 45 + Math.random() * 120;
+          for (let i = 0; i < 24; i++) {
+            const ang = (Math.PI * 2 * i) / 24;
+            const spd = 45 + Math.random() * 115;
             parts.push({
               x: bx, y: by,
               vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
@@ -1353,14 +1330,12 @@
         if (santaState.bannerAlpha <= 0.01) return;
         ctx.save();
         ctx.globalAlpha = santaState.bannerAlpha;
-        const cx = width * 0.5;
-        const cy = isMobilePortrait() ? height * 0.14 : height * 0.15;
-        const size = Math.min(76, Math.max(40, width * 0.11));
+        const size = Math.min(64, Math.max(40, width * 0.125));
         ctx.font = `700 ${size}px 'Great Vibes', cursive`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#fef08a';
-        ctx.fillText('Happy New Year', cx, cy);
+        ctx.fillText('Happy New Year', width * 0.5, height * 0.14);
         ctx.restore();
       }
 
@@ -1382,28 +1357,17 @@
 
         drawStars(elapsed);
         drawAurora(elapsed);
-
         updateSantaState(dt, elapsed);
-
-        const zoom = getCameraZoom();
-        // Точка масштабування нижче, щоб ялинка залишалась прив'язаною до землі
-        const pivotY = isMobilePortrait() ? height * 0.85 : height * 0.81;
-        ctx.save();
-        ctx.translate(width * 0.5, pivotY);
-        ctx.scale(zoom, zoom);
-        ctx.translate(-width * 0.5, -pivotY);
-
         updateAndDrawFireworks(dt);
         drawSantaTrail(elapsed);
 
         if (santaState.phase === 'fly' || santaState.phase === 'depart') {
           ctx.save();
           ctx.globalAlpha = santaState.depthAlpha;
-          const baseScale = Math.min(width, height) / (isMobilePortrait() ? 980 : 1280);
           drawSantaSleigh(
             santaState.x * width,
             santaState.y * height,
-            baseScale * santaState.depthScale,
+            getSleighBaseScale() * santaState.depthScale,
             elapsed,
             santaState.dir,
             santaState.rotation
@@ -1413,8 +1377,6 @@
 
         drawTreeAndStar(elapsed);
         drawFinaleBanner();
-        ctx.restore();
-
         drawSnowAndDust(dt, elapsed);
       }
 
@@ -1422,7 +1384,7 @@
         if (!lastTimestamp) lastTimestamp = timestamp;
         const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
         lastTimestamp = timestamp;
-        if (!isPaused) render(dt);
+        render(dt);
         window.requestAnimationFrame(loop);
       }
 
@@ -1439,21 +1401,10 @@
         initGoldDust();
       }
 
-      musicBtn.addEventListener('click', () => {
-        audioEngine.toggle();
-      });
-
-      timecodeBadge.addEventListener('click', () => {
-        timecodeBadge.classList.toggle('is-hidden');
-      });
-
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 't' || e.key === 'T' || e.key === 'е' || e.key === 'Е') {
-          timecodeBadge.classList.toggle('is-hidden');
-        }
-      });
-
+      musicBtn.addEventListener('click', () => audioEngine.toggle());
+      timecodeBadge.addEventListener('click', () => timecodeBadge.classList.toggle('is-hidden'));
       window.addEventListener('resize', resize);
+
       initTreePoints();
       resize();
       window.requestAnimationFrame(loop);
