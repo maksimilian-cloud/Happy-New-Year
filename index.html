@@ -319,8 +319,24 @@
           }
         });
 
+        function speakSantaGreeting(text) {
+          if (!('speechSynthesis' in window)) return;
+          try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'en-US';
+            utter.rate = 0.94;
+            utter.pitch = 0.85;
+            utter.volume = Math.min(1, Math.max(0.2, volume));
+            const voices = window.speechSynthesis.getVoices() || [];
+            const enVoice = voices.find(v => /en/i.test(v.lang));
+            if (enVoice) utter.voice = enVoice;
+            window.speechSynthesis.speak(utter);
+          } catch (_) {}
+        }
+
         return {
-          start, stop, toggle, playFireworkPop, isPlaying,
+          start, stop, toggle, playFireworkPop, isPlaying, speakSantaGreeting,
           getMode: () => mode,
           onSongEnded: (cb) => { onSongEndedCallback = cb; }
         };
@@ -349,6 +365,9 @@
         bannerAlpha: 0,
         bannerPinned: false,
         bannerDrawProgress: 0,
+        santaSpoke: false,
+        speechTimer: 0,
+        finalBannerVisible: false,
         trajectoryIndex: 0,
         dir: 1
       };
@@ -883,16 +902,34 @@
 
 
 
-      audioEngine.onSongEnded(() => {
+      function triggerSongEndFinale() {
         santaState.songFinished = true;
-        if (santaState.phase !== 'ascend' && santaState.phase !== 'done') {
-          santaState.phase = 'write_banner';
-          santaState.timer = 0;
-          santaState.bannerDrawProgress = 0;
+        santaState.finalBannerVisible = false;
+        santaState.bannerPinned = false;
+        santaState.bannerAlpha = 0;
+
+        if (santaState.phase === 'idle' || santaState.phase === 'delay') {
+          santaState.phase = 'fly';
+          santaState.x = 0.36;
+          santaState.y = 0.24;
           santaState.dir = 1;
-          santaState.x = 0.14;
-          santaState.y = 0.20;
+          santaState.rotation = -0.05;
         }
+
+        if (!santaState.santaSpoke) {
+          santaState.santaSpoke = true;
+          santaState.speechTimer = 3.2;
+          audioEngine.speakSantaGreeting('Happy New Year!');
+        }
+
+        if (santaState.phase !== 'ascend' && santaState.phase !== 'done') {
+          santaState.phase = 'ascend';
+          santaState.timer = 0;
+        }
+      }
+
+      audioEngine.onSongEnded(() => {
+        triggerSongEndFinale();
       });
 
       function getTitleMetrics() {
@@ -912,15 +949,7 @@
           if (mode === 'synth') {
             santaState.synthPlayTimer += dt;
             if (santaState.synthPlayTimer >= 26 && !santaState.songFinished) {
-              santaState.songFinished = true;
-              if (santaState.phase !== 'ascend' && santaState.phase !== 'done') {
-                santaState.phase = 'write_banner';
-                santaState.timer = 0;
-                santaState.bannerDrawProgress = 0;
-                santaState.dir = 1;
-                santaState.x = 0.14;
-                santaState.y = 0.20;
-              }
+              triggerSongEndFinale();
             }
           }
         }
@@ -994,16 +1023,33 @@
           }
         } else if (santaState.phase === 'ascend') {
           santaState.timer += dt;
-          santaState.x += 0.24 * dt;
-          santaState.y -= (0.22 + santaState.timer * 0.12) * dt;
-          santaState.rotation = -0.36 - Math.min(0.25, santaState.timer * 0.08);
-          if (santaState.y < -0.28 || santaState.x > 1.38) {
+          // Спочатку 1.2 сек Миколай тримається в кадрі та каже привітання, потім стрімко злітає в небо
+          if (santaState.timer < 1.2) {
+            santaState.x += santaState.dir * 0.05 * dt;
+            santaState.y -= 0.02 * dt;
+            santaState.rotation = -0.08 * santaState.dir;
+          } else {
+            const flyT = santaState.timer - 1.2;
+            santaState.x += santaState.dir * (0.24 + flyT * 0.08) * dt;
+            santaState.y -= (0.24 + flyT * 0.16) * dt;
+            santaState.rotation = santaState.dir * (-0.34 - Math.min(0.28, flyT * 0.1));
+          }
+          if (santaState.y < -0.28 || santaState.x > 1.38 || santaState.x < -0.38) {
             santaState.phase = 'done';
             santaState.bannerPinned = true;
+            santaState.finalBannerVisible = true;
+            santaState.bannerAlpha = 0.01;
             santaState.trail = [];
+          }
+        } else if (santaState.phase === 'done') {
+          if (santaState.bannerPinned && santaState.bannerAlpha < 1) {
+            santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.85);
           }
         }
 
+        if (santaState.speechTimer > 0) {
+          santaState.speechTimer = Math.max(0, santaState.speechTimer - dt);
+        }
         cameraState.offsetX = 0;
         cameraState.offsetY = 0;
         cameraState.zoom = 1;
@@ -1026,10 +1072,32 @@
         const sleighScale = Math.max(0.45, Math.min(width, height) / 1020) * mobileZoom;
         drawSantaSleigh(0, 0, sleighScale, elapsed);
         ctx.restore();
+
+        if (santaState.speechTimer > 0) {
+          const alpha = Math.min(1, santaState.speechTimer / 0.8);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          const bx = sx + santaState.dir * 25 * sleighScale;
+          const by = sy - 92 * sleighScale;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.9)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(bx - 88, by - 22, 176, 42, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#fde68a';
+          ctx.font = '600 18px "Cinzel", Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Happy New Year!', bx, by - 1);
+          ctx.restore();
+        }
       }
 
       function drawBannerProgressOverlay() {
-        if (santaState.bannerPinned) return;
+        if (!santaState.finalBannerVisible || santaState.bannerPinned) return;
         const active = santaState.phase === 'fly' || santaState.phase === 'write_banner' || santaState.phase === 'ascend';
         if (!active) return;
 
@@ -1295,14 +1363,18 @@
       }
 
       function drawTitleOverlay() {
-        if (!santaState.bannerPinned) return;
+        if (!santaState.bannerPinned || santaState.bannerAlpha <= 0.01) return;
         const { mainSize, titleX, titleY } = getTitleMetrics();
-        ctx.save(); ctx.globalAlpha = 1; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const alpha = santaState.bannerAlpha;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
         ctx.font = `400 ${mainSize}px "Great Vibes", Georgia, cursive`;
-        ctx.shadowColor = 'rgba(253, 224, 71, 0.85)';
-        ctx.shadowBlur = 18;
+        ctx.shadowColor = 'rgba(253, 224, 71, 0.9)';
+        ctx.shadowBlur = 20;
         ctx.fillStyle = '#fde68a';
-        ctx.fillText('Happy New Year', titleX, titleY);
+        ctx.fillText('Happy New Year', titleX, titleY - (1 - alpha) * 14);
         ctx.restore();
       }
 
@@ -1345,8 +1417,7 @@
         updateAndDrawGoldDust(dt, elapsed);
         updateAndDrawSnow(dt, elapsed);
         ctx.restore();
-        drawBannerProgressOverlay();
-        drawTitleOverlay();
+                drawTitleOverlay();
 
         requestAnimationFrame(renderFrame);
       }
