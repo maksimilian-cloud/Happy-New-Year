@@ -349,6 +349,7 @@
         bannerAlpha: 0,
         bannerPinned: false,
         bannerDrawProgress: 0,
+        bannerWriteTriggered: false,
         trajectoryIndex: 0,
         dir: 1
       };
@@ -930,6 +931,17 @@
           santaState.timer = 0;
         }
 
+        if (santaState.songStarted && !santaState.bannerWriteTriggered && elapsed >= 154.0 && santaState.phase !== 'ascend' && santaState.phase !== 'done') {
+          santaState.bannerWriteTriggered = true;
+          santaState.songFinished = true;
+          santaState.phase = 'write_banner';
+          santaState.timer = 0;
+          santaState.bannerDrawProgress = 0.08;
+          santaState.dir = 1;
+          santaState.x = 0.36;
+          santaState.y = 0.20;
+        }
+
         const trajectories = [
           (p, dir) => ({
             x: dir === 1 ? -0.18 + p * 1.36 : 1.18 - p * 1.36,
@@ -972,14 +984,14 @@
           }
         } else if (santaState.phase === 'write_banner') {
           santaState.timer += dt;
-          const writeDuration = 4.2;
+          const writeDuration = 4.4;
           santaState.bannerDrawProgress = Math.min(1, santaState.timer / writeDuration);
           santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 1.4);
 
           const { mainSize, titleX, titleY } = getTitleMetrics();
-          const textWidth = Math.min(width * 0.84, mainSize * 4.6);
-          const startX = titleX - textWidth * 0.5;
-          const curX = startX + textWidth * santaState.bannerDrawProgress;
+          const textWidth = Math.min(width * 0.76, mainSize * 4.2);
+          const startX = Math.min(width * 0.36, titleX - textWidth * 0.35);
+          const curX = startX + (titleX + textWidth * 0.55 - startX) * santaState.bannerDrawProgress;
           const waveY = titleY + Math.sin(santaState.bannerDrawProgress * Math.PI * 6) * 8;
 
           santaState.x = curX / width;
@@ -1033,15 +1045,12 @@
         if (santaState.bannerDrawProgress <= 0.005) return;
 
         const { mainSize, titleX, titleY } = getTitleMetrics();
-        const textWidth = Math.min(width * 0.88, mainSize * 4.8);
-        const clipW = textWidth * santaState.bannerDrawProgress;
+        const progressAlpha = santaState.phase === 'ascend'
+          ? santaState.bannerAlpha
+          : Math.min(1, santaState.bannerAlpha * (0.25 + 0.75 * santaState.bannerDrawProgress));
 
         ctx.save();
-        ctx.beginPath();
-        ctx.rect(titleX - textWidth * 0.5, titleY - mainSize * 0.85, clipW, mainSize * 1.7);
-        ctx.clip();
-
-        ctx.globalAlpha = santaState.bannerAlpha;
+        ctx.globalAlpha = progressAlpha;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = `400 ${mainSize}px "Great Vibes", Georgia, cursive`;
