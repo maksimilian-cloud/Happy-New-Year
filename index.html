@@ -349,7 +349,6 @@
         bannerAlpha: 0,
         bannerPinned: false,
         bannerDrawProgress: 0,
-        bannerWriteTriggered: false,
         trajectoryIndex: 0,
         dir: 1
       };
@@ -931,17 +930,6 @@
           santaState.timer = 0;
         }
 
-        if (santaState.songStarted && !santaState.bannerWriteTriggered && elapsed >= 154.0 && santaState.phase !== 'ascend' && santaState.phase !== 'done') {
-          santaState.bannerWriteTriggered = true;
-          santaState.songFinished = true;
-          santaState.phase = 'write_banner';
-          santaState.timer = 0;
-          santaState.bannerDrawProgress = 0.08;
-          santaState.dir = 1;
-          santaState.x = 0.36;
-          santaState.y = 0.20;
-        }
-
         const trajectories = [
           (p, dir) => ({
             x: dir === 1 ? -0.18 + p * 1.36 : 1.18 - p * 1.36,
@@ -984,14 +972,14 @@
           }
         } else if (santaState.phase === 'write_banner') {
           santaState.timer += dt;
-          const writeDuration = 4.4;
+          const writeDuration = 4.2;
           santaState.bannerDrawProgress = Math.min(1, santaState.timer / writeDuration);
           santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 1.4);
 
           const { mainSize, titleX, titleY } = getTitleMetrics();
-          const textWidth = Math.min(width * 0.76, mainSize * 4.2);
-          const startX = Math.min(width * 0.36, titleX - textWidth * 0.35);
-          const curX = startX + (titleX + textWidth * 0.55 - startX) * santaState.bannerDrawProgress;
+          const textWidth = Math.min(width * 0.84, mainSize * 4.6);
+          const startX = titleX - textWidth * 0.5;
+          const curX = startX + textWidth * santaState.bannerDrawProgress;
           const waveY = titleY + Math.sin(santaState.bannerDrawProgress * Math.PI * 6) * 8;
 
           santaState.x = curX / width;
