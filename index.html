@@ -346,7 +346,9 @@
         songStarted: false,
         songFinished: false,
         synthPlayTimer: 0,
-        bannerAlpha: 0
+        bannerAlpha: 0,
+        bannerPinned: false,
+        dir: 1
       };
 
       const cameraState = {
@@ -879,10 +881,10 @@
 
       audioEngine.onSongEnded(() => {
         santaState.songFinished = true;
-        if (santaState.phase === 'approach' || santaState.phase === 'follow') {
-          santaState.phase = 'ascend';
-          santaState.timer = 0;
-        }
+        santaState.x = 0.5;
+        santaState.y = 0.24;
+        santaState.phase = 'ascend';
+        santaState.timer = 0;
       });
 
       function updateSantaAndCamera(dt, t) {
@@ -915,6 +917,7 @@
           if (santaState.timer >= 39.0) {
             santaState.phase = 'approach';
             santaState.timer = 0;
+            santaState.dir = 1;
             santaState.x = -0.20;
             santaState.y = 0.34;
             santaState.rotation = -0.04;
@@ -922,31 +925,43 @@
           }
         } else if (santaState.phase === 'approach') {
           santaState.timer += dt;
-          santaState.x += 0.14 * dt;
+          santaState.x += santaState.dir * 0.42 * dt;
           santaState.y = 0.34 + Math.sin(t * 1.4) * 0.025;
           santaState.rotation = -0.04;
-          if (santaState.x >= 0.36) {
+          if ((santaState.dir === 1 && santaState.x >= 0.36) || (santaState.dir === -1 && santaState.x <= 0.64)) {
             santaState.phase = 'follow';
             santaState.timer = 0;
           }
         } else if (santaState.phase === 'follow') {
           santaState.timer += dt;
-          santaState.x += 0.055 * dt;
+          santaState.x += santaState.dir * 0.24 * dt;
           santaState.y = 0.27 + Math.sin(t * 1.2) * 0.03;
           santaState.rotation = Math.sin(t * 1.2) * 0.04;
 
-          if (santaState.x > 1.12) {
-            santaState.x = -0.15;
+          if (santaState.dir === 1 && santaState.x > 1.15) {
+            santaState.dir = -1;
+            santaState.x = 1.18;
+            santaState.y = 0.32;
+            santaState.phase = 'approach';
+            santaState.timer = 0;
+            santaState.trail = [];
+          } else if (santaState.dir === -1 && santaState.x < -0.15) {
+            santaState.dir = 1;
+            santaState.x = -0.18;
+            santaState.y = 0.34;
+            santaState.phase = 'approach';
+            santaState.timer = 0;
             santaState.trail = [];
           }
         } else if (santaState.phase === 'ascend') {
           santaState.timer += dt;
-          // Плавний відліт у нічне небо вгору та вправо
-          santaState.x += 0.12 * dt;
-          santaState.y -= (0.14 + santaState.timer * 0.07) * dt;
-          santaState.rotation = -0.46 - Math.min(0.28, santaState.timer * 0.08);
-          if (santaState.y < -0.28 || santaState.x > 1.35) {
+          // Швидкий проліт до центру з надписом і відліт у небо
+          santaState.x += (0.5 - santaState.x) * Math.min(1, dt * 2.2) + santaState.dir * 0.16 * dt;
+          santaState.y -= (0.14 + santaState.timer * 0.06) * dt;
+          santaState.rotation = -0.18;
+          if (santaState.y < -0.28 || santaState.x > 1.35 || santaState.x < -0.35) {
             santaState.phase = 'done';
+            santaState.bannerPinned = true;
             santaState.trail = [];
           }
         }
@@ -957,7 +972,7 @@
         cameraState.zoom = 1;
 
         if (santaState.songFinished) {
-          santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.45);
+          santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.65);
         }
 
         if (santaState.phase === 'approach' || santaState.phase === 'follow' || santaState.phase === 'ascend') {
@@ -969,21 +984,23 @@
           if (santaState.bannerAlpha > 0.01) {
             ctx.save();
             ctx.globalAlpha = santaState.bannerAlpha;
-            ctx.translate(sx - 230, sy - 10);
-            ctx.rotate(santaState.rotation * 0.65);
+            const bannerX = santaState.phase === 'ascend' ? width * 0.5 : sx - santaState.dir * 230;
+            const bannerY = santaState.phase === 'ascend' ? height * 0.115 : sy - 10;
+            ctx.translate(bannerX, bannerY);
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            const bannerSize = Math.max(22, Math.min(54, width * 0.042));
-            ctx.font = `700 ${bannerSize}px "Great Vibes", Georgia, cursive`;
+            const bannerSize = Math.max(38, Math.min(104, width * 0.088));
+            ctx.font = `400 ${bannerSize}px "Great Vibes", Georgia, cursive`;
             ctx.shadowColor = 'rgba(253, 224, 71, 0.85)';
             ctx.shadowBlur = 18;
-            ctx.fillStyle = '#fef08a';
-            ctx.fillText('Happy New Year 2027', 0, 0);
+            ctx.fillStyle = '#fde68a';
+            ctx.fillText('Happy New Year', 0, 0);
             ctx.restore();
           }
 
           ctx.save();
           ctx.translate(sx, sy);
+          ctx.scale(santaState.dir, 1);
           ctx.rotate(santaState.rotation);
           drawSantaSleigh(0, 0, Math.max(0.5, Math.min(width, height) / 1050), t);
           ctx.restore();
@@ -1210,11 +1227,12 @@
       }
 
       function drawTitleOverlay() {
-        if (sequenceTime < 2.2) return;
-        const alpha = Math.min(1, (sequenceTime - 2.2) / 1.4);
-        ctx.save(); ctx.globalAlpha = alpha; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (!santaState.bannerPinned) return;
+        ctx.save(); ctx.globalAlpha = 1; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const mainSize = Math.max(38, Math.min(104, width * 0.088));
         ctx.font = `400 ${mainSize}px "Great Vibes", Georgia, cursive`;
+        ctx.shadowColor = 'rgba(253, 224, 71, 0.85)';
+        ctx.shadowBlur = 18;
         ctx.fillStyle = '#fde68a';
         ctx.fillText('Happy New Year', width * 0.5, height * 0.115);
         ctx.restore();
