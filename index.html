@@ -344,11 +344,13 @@
       let stars = [], snowflakes = [], treePoints = [], goldDust = [], rockets = [], bursts = [];
 
       const santaState = {
-        phase: 'idle',
+        phase: 'fly',
         timer: 0,
         x: -0.22,
         y: 0.26,
         rotation: 0,
+        depthScale: 1,
+        depthAlpha: 1,
         trail: [],
         songStarted: false,
         songFinished: false,
@@ -685,11 +687,12 @@
         ctx.restore();
 
         const deerFormation = [
-          { dx: 76, dy: -2, phase: t * 9.6 + 0.0, scale: 0.94, isLead: false, rot: -0.03 },
-          { dx: 122, dy: -5, phase: t * 9.6 + 0.8, scale: 0.95, isLead: false, rot: -0.035 },
-          { dx: 168, dy: -8, phase: t * 9.6 + 1.6, scale: 0.96, isLead: false, rot: -0.04 },
-          { dx: 214, dy: -11, phase: t * 9.6 + 2.4, scale: 0.97, isLead: false, rot: -0.045 },
-          { dx: 262, dy: -14, phase: t * 9.6 + 3.2, scale: 1.05, isLead: true, rot: -0.05 }
+          { dx: 74, dy: -2, phase: t * 9.6 + 0.0, scale: 0.93, isLead: false, rot: -0.025 },
+          { dx: 118, dy: -5, phase: t * 9.6 + 0.7, scale: 0.94, isLead: false, rot: -0.03 },
+          { dx: 162, dy: -8, phase: t * 9.6 + 1.4, scale: 0.95, isLead: false, rot: -0.035 },
+          { dx: 206, dy: -11, phase: t * 9.6 + 2.1, scale: 0.96, isLead: false, rot: -0.04 },
+          { dx: 250, dy: -14, phase: t * 9.6 + 2.8, scale: 0.98, isLead: false, rot: -0.045 },
+          { dx: 296, dy: -17, phase: t * 9.6 + 3.5, scale: 1.06, isLead: true, rot: -0.05 }
         ];
 
         ctx.strokeStyle = 'rgba(255, 226, 145, 0.78)';
@@ -856,12 +859,11 @@
         santaState.songFinished = true;
         santaState.bannerPinned = true;
         if (santaState.phase !== 'ascend' && santaState.phase !== 'done') {
-          santaState.phase = 'write_banner';
+          santaState.phase = 'ascend';
           santaState.timer = 0;
-          santaState.bannerDrawProgress = 0;
           santaState.dir = 1;
-          santaState.x = 0.12;
-          santaState.y = 0.18;
+          santaState.depthScale = 1;
+          santaState.depthAlpha = 1;
         }
       }
 
@@ -897,74 +899,50 @@
         }
 
         const trajectories = [
-          (p, dir) => ({
-            x: dir === 1 ? -0.18 + p * 1.36 : 1.18 - p * 1.36,
-            y: 0.34 + Math.sin(p * Math.PI * 2) * 0.05,
-            rot: Math.cos(p * Math.PI * 2) * 0.08
+          (p) => ({
+            x: -0.24 + p * 1.48,
+            y: 0.30 + Math.sin(p * Math.PI * 2) * 0.045,
+            rot: Math.cos(p * Math.PI * 2) * 0.06
           }),
-          (p, dir) => ({
-            x: dir === 1 ? -0.18 + p * 1.36 : 1.18 - p * 1.36,
-            y: 0.44 - Math.sin(p * Math.PI) * 0.23,
-            rot: (dir === 1 ? -1 : 1) * (0.14 - p * 0.28)
-          }),
-          (p, dir) => ({
-            x: dir === 1 ? -0.18 + p * 1.36 : 1.18 - p * 1.36,
-            y: 0.22 + Math.sin(p * Math.PI * 3) * 0.045,
-            rot: Math.cos(p * Math.PI * 3) * 0.06
+          (p) => ({
+            x: -0.24 + p * 1.48,
+            y: 0.38 - Math.sin(p * Math.PI) * 0.16,
+            rot: (0.5 - p) * 0.18
           })
         ];
 
-        if (santaState.phase === 'delay') {
-          santaState.timer += dt;
-          if (santaState.timer >= 39.0) {
-            santaState.phase = 'fly';
-            santaState.timer = 0;
-            santaState.dir = 1;
-            santaState.trail = [];
-          }
+        santaState.dir = 1;
+
+        if (santaState.phase === 'delay' || santaState.phase === 'idle') {
+          santaState.phase = 'fly';
+          santaState.timer = 0;
+          santaState.trail = [];
         } else if (santaState.phase === 'fly') {
           santaState.timer += dt;
-          const duration = 5.2;
+          const duration = 12.0;
           const p = santaState.timer / duration;
-          const traj = trajectories[santaState.trajectoryIndex % trajectories.length](p, santaState.dir);
+          const traj = trajectories[santaState.trajectoryIndex % trajectories.length](p);
           santaState.x = traj.x;
           santaState.y = traj.y;
           santaState.rotation = traj.rot;
+          santaState.depthScale = 0.86;
+          santaState.depthAlpha = 0.88;
           if (p >= 1) {
             santaState.trajectoryIndex = (santaState.trajectoryIndex + 1) % trajectories.length;
-            santaState.dir *= -1;
-            santaState.timer = 0;
-            santaState.trail = [];
-          }
-        } else if (santaState.phase === 'write_banner') {
-          santaState.timer += dt;
-          const writeDuration = 3.8;
-          santaState.bannerDrawProgress = Math.min(1, santaState.timer / writeDuration);
-          santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.75);
-
-          const { mainSize, titleX, titleY } = getTitleMetrics();
-          const textWidth = Math.min(width * 0.84, mainSize * 4.6);
-          const startX = titleX - textWidth * 0.5;
-          const curX = startX + textWidth * santaState.bannerDrawProgress;
-          const waveY = titleY + Math.sin(santaState.bannerDrawProgress * Math.PI * 6) * 8;
-
-          santaState.x = curX / width;
-          santaState.y = (waveY + 26) / height;
-          santaState.dir = 1;
-          santaState.rotation = Math.cos(santaState.bannerDrawProgress * Math.PI * 6) * 0.06;
-
-          if (santaState.bannerDrawProgress >= 1) {
-            santaState.phase = 'ascend';
             santaState.timer = 0;
             santaState.trail = [];
           }
         } else if (santaState.phase === 'ascend') {
           santaState.timer += dt;
-          santaState.x += santaState.dir * 0.24 * dt;
-          santaState.y -= 0.22 * dt;
-          santaState.rotation = santaState.dir * -0.35;
-          santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.85);
-          if (santaState.y < -0.26 || santaState.x > 1.35 || santaState.x < -0.35) {
+          const farProgress = Math.min(1, santaState.timer / 3.8);
+          const ease = farProgress * farProgress;
+          santaState.x += (0.24 + ease * 0.18) * dt;
+          santaState.y -= (0.09 + ease * 0.11) * dt;
+          santaState.rotation = -0.14 - ease * 0.16;
+          santaState.depthScale = Math.max(0.14, 0.86 * (1 - ease * 0.82));
+          santaState.depthAlpha = Math.max(0, 0.88 * (1 - farProgress));
+          santaState.bannerAlpha = Math.min(1, santaState.bannerAlpha + dt * 0.75);
+          if (farProgress >= 1 || santaState.x > 1.38 || santaState.y < -0.2) {
             santaState.phase = 'done';
             santaState.bannerPinned = true;
             santaState.trail = [];
@@ -987,11 +965,12 @@
         if (santaState.trail.length > 36) santaState.trail.shift();
 
         ctx.save();
+        ctx.globalAlpha = santaState.depthAlpha;
         ctx.translate(sx, sy);
         ctx.scale(santaState.dir, 1);
         ctx.rotate(santaState.rotation);
-        const mobileZoom = width < 640 ? 0.72 : 1.0;
-        const sleighScale = Math.max(0.45, Math.min(width, height) / 1020) * mobileZoom;
+        const mobileZoom = width < 640 ? 0.68 : 0.94;
+        const sleighScale = Math.max(0.42, Math.min(width, height) / 1060) * mobileZoom * santaState.depthScale;
         drawSantaSleigh(0, 0, sleighScale, elapsed);
         ctx.restore();
       }
@@ -1225,7 +1204,6 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
-        // Маскування під час "написання" саньми зліва направо
         if (isWriting) {
           const metrics = ctx.measureText(text);
           const spanW = Math.max(mainSize * 3.8, metrics.width + mainSize * 0.7);
@@ -1235,7 +1213,6 @@
           ctx.clip();
         }
 
-        // М'яке золоте сяйво позаду тексту
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = alpha;
@@ -1249,7 +1226,6 @@
         ctx.fill();
         ctx.restore();
 
-        // Градієнт каліграфічного тексту
         const textGrad = ctx.createLinearGradient(
           titleX - mainSize * 2.4, yPos - mainSize * 0.45,
           titleX + mainSize * 2.4, yPos + mainSize * 0.45
@@ -1311,10 +1287,11 @@
         drawAurora(elapsed);
         updateSantaState(dt, elapsed);
 
+        drawSantaLayer();
+
         for (const r of rockets) r.draw();
         for (const b of bursts) b.draw();
 
-        drawSantaLayer();
         drawTree(elapsed, treeAngle, revealProgress);
         updateAndDrawGoldDust(dt, elapsed);
         updateAndDrawSnow(dt, elapsed);
